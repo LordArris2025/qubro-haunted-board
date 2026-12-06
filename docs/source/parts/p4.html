@@ -47,7 +47,9 @@
 </table>
 <h2>7.5 Accessibility and comfort</h2>
 <ul>
-<li>Mute button, Low-GFX toggle, reduced-motion support (system setting).</li>
+<li>Mute button, Low-GFX toggle, reduced-motion support (system setting). With reduced motion on, the 3D view and the dice throw are switched off on purpose.</li>
+<li>iPhone sound: the engine sets <code>navigator.audioSession.type = "playback"</code> where supported and unlocks Web Audio on the first tap (silent switch and suspended context).</li>
+<li>Phone layout (under 900 px): the 3D view sits above the board and the roll panel is sticky at the bottom, so no scrolling between them (CSS only, <code>index.css</code>).</li>
 <li>Tiles use icons as well as colour; Friends players have numbers as well as colours.</li>
 <li>Buttons are labelled; dialogs trap focus on the primary button; large touch targets.</li>
 <li>The opening can be skipped by tap or key; the idle ghost is dismissed by any input.</li>
@@ -122,7 +124,7 @@
 <li>If the app is already installed on the test subreddit, the CLI warns that it cannot install it a second time; this is not a failure. Confirm that the installation runs the new version from the app page and by opening a post.</li>
 <li>Make the test subreddit public with fewer than 200 members, create a post (menu item or wait for 00:00 UTC) and test inside the Reddit app on a phone.</li>
 </ol>
-<p>Two version numbers exist: the project version (35.0.0, in <code>package.json</code> and the docs) and Devvit's own upload counter (0.0.x).</p>
+<p>Two version numbers exist: the project version (43.0.0, in <code>package.json</code> and the docs) and Devvit's own upload counter (0.0.x).</p>
 <h2>11.4 Operations runbook</h2>
 <table>
 <tr><th>Situation</th><th>Action</th></tr>
