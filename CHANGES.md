@@ -2,6 +2,9 @@
 
 Versions are whole numbers (v1, v2, v3...). Every change, however small, gets the next number.
 
+## 48.0.0
+- Docs: Devvit upload counter note updated to 0.0.14 (same app code as v44)
+
 ## 47.0.0
 - Verification record: logged-out play confirmed in an Incognito window (game opens, rolls and duels work, run not ranked or saved)
 

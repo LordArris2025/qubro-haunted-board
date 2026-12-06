@@ -1,6 +1,6 @@
 # Qubro Haunted Board
 
-**Version 47.0.0** · A daily game for Reddit, built with Devvit Web · Entry for Reddit's "Game of the Day" hackathon (redditgameofday2026.devpost.com)
+**Version 48.0.0** · A daily game for Reddit, built with Devvit Web · Entry for Reddit's "Game of the Day" hackathon (redditgameofday2026.devpost.com)
 
 Every day (00:00 UTC) a new haunted board appears as a Reddit post. Everyone gets the **same 8×8 board and the same dice**. Climb ladders, dodge ghost hands, cobwebs and bone traps, fight your way out in six different mini-game duels, and reach tile 64 in the **fewest rolls**. One ranked run per player per day, a daily leaderboard, a day streak, and a one-line result you paste in the comments.
 
@@ -11,7 +11,7 @@ Every day (00:00 UTC) a new haunted board appears as a Reddit post. Everyone get
 | | |
 |---|---|
 | Game name | Qubro Haunted Board |
-| Version | 47.0.0 (see [CHANGES.md](CHANGES.md)) |
+| Version | 48.0.0 (see [CHANGES.md](CHANGES.md)) |
 | App listing | https://developers.reddit.com/apps/qubro-haunted-board |
 | Test subreddit (public, under 200 members) | https://www.reddit.com/r/qubro_haunted_boa_dev/ |
 | Demo post running the game | https://www.reddit.com/r/qubro_haunted_boa_dev/comments/1yc9h8o/qubro_haunted_board_12_20261204/ |

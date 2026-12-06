@@ -1,4 +1,4 @@
-# Verification results (v47.0.0)
+# Verification results (v48.0.0)
 
 Run on the build in this package. Re-run any time with the commands shown.
 
