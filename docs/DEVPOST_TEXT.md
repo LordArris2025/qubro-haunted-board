@@ -38,4 +38,4 @@ The server cannot prove a human played a duel. Leaving a duel open counts it as 
 Weekly challenge boards, subreddit-vs-subreddit totals, optional comment posting for players who opt in.
 
 **Built with:** Devvit Web, TypeScript, React, Three.js, Hono, Redis, Vite
-**Links:** https://www.reddit.com/r/qubro_haunted_boa_dev/ · https://github.com/LordArris2025/qubro-haunted-board · https://www.youtube.com/watch?v=hxbcWrATMMk
+**Links:** https://www.reddit.com/r/qubro_haunted_boa_dev/ · https://github.com/LordArris2025/qubro-haunted-board · https://youtu.be/-1vUzG8sn3U

@@ -2,11 +2,11 @@
 
 | | |
 |---|---|
-| Game | Qubro Haunted Board, v44.0.0 |
+| Game | Qubro Haunted Board, v45.0.0 |
 | Test subreddit (public) | https://www.reddit.com/r/qubro_haunted_boa_dev/ |
 | Demo post running the game | https://www.reddit.com/r/qubro_haunted_boa_dev/comments/1yc9h8o/qubro_haunted_board_12_20261204/ |
 | App listing | https://developers.reddit.com/apps/qubro-haunted-board |
-| Demo video (optional, under 1 minute) | https://www.youtube.com/watch?v=hxbcWrATMMk |
+| Demo video (optional, under 1 minute) | https://youtu.be/-1vUzG8sn3U |
 | Devpost | https://devpost.com/software/qubro-haunted-board |
 | Source | https://github.com/LordArris2025/qubro-haunted-board |
 | Platform | Reddit Devvit Web (custom post: inline card + expanded game) |

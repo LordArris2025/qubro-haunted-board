@@ -1,6 +1,6 @@
 # Privacy
 
-Qubro Haunted Board v44.0.0 stores the minimum needed to run a daily game.
+Qubro Haunted Board v45.0.0 stores the minimum needed to run a daily game.
 
 **What it stores (Devvit Redis, per subreddit install):**
 - Your Reddit **username** (from Devvit `context.username`) on the daily leaderboard and your saved result.

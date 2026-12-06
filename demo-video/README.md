@@ -4,7 +4,7 @@ The demo video is **optional** in the official rules. If used, it must be **unde
 
 | | |
 |---|---|
-| Link | https://www.youtube.com/watch?v=hxbcWrATMMk |
+| Link | https://youtu.be/-1vUzG8sn3U |
 | Length | 51 s (target 50 s) |
 | Script | [../docs/VIDEO_SCRIPT.md](../docs/VIDEO_SCRIPT.md) |
 | Footage | screen recording of the real daily post on a desktop browser on reddit.com |

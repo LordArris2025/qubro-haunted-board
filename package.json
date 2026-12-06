@@ -1,7 +1,7 @@
 {
   "private": true,
   "name": "qubro-haunted-board",
-  "version": "44.0.0",
+  "version": "45.0.0",
   "description": "Qubro Haunted Board: a daily snakes-and-ladders game on Reddit (Devvit Web).",
   "license": "AGPL-3.0-only",
   "type": "module",

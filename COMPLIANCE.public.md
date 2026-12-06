@@ -1,6 +1,6 @@
 # Compliance: official rule to evidence
 
-Project: Qubro Haunted Board v44.0.0. Contest: Reddit's Game of the Day (Devpost, redditgameofday2026.devpost.com). Rules section numbers refer to the Official Rules.
+Project: Qubro Haunted Board v45.0.0. Contest: Reddit's Game of the Day (Devpost, redditgameofday2026.devpost.com). Rules section numbers refer to the Official Rules.
 
 Status words: **VERIFIED** = checked in code, tests, the local preview or the live app (with the date). **ENTRANT** = a statement only the entrant can confirm. **COMMITMENT** = something the entrant keeps in place until the Judging Period ends.
 
@@ -21,7 +21,7 @@ Status words: **VERIFIED** = checked in code, tests, the local preview or the li
 | Not a winner of a previous Reddit hackathon | ENTRANT: confirmed on the Devpost form. | Devpost |
 | Third-party SDKs or APIs: authorised use | VERIFIED: only open-source libraries under permissive licences; no external APIs or data. | [THIRD_PARTY.md](THIRD_PARTY.md) |
 | Text description of features and functionality (English) | VERIFIED: README and docs/DEVPOST_TEXT.md, all English. | [README.md](README.md), [docs/DEVPOST_TEXT.md](docs/DEVPOST_TEXT.md) |
-| Demo video: optional; under 1 minute; shows the project on its device; public on YouTube, Vimeo, Facebook Video or Youku; link on the form | Link: https://www.youtube.com/watch?v=hxbcWrATMMk. Script ready. | [demo-video/README.md](demo-video/README.md), [docs/VIDEO_SCRIPT.md](docs/VIDEO_SCRIPT.md) |
+| Demo video: optional; under 1 minute; shows the project on its device; public on YouTube, Vimeo, Facebook Video or Youku; link on the form | Link: https://youtu.be/-1vUzG8sn3U. Script ready. | [demo-video/README.md](demo-video/README.md), [docs/VIDEO_SCRIPT.md](docs/VIDEO_SCRIPT.md) |
 | App listing link `developers.reddit.com/apps/{app-name}` | VERIFIED on 2026-12-04 https://developers.reddit.com/apps/qubro-haunted-board . Slug is 19 characters (limit 3-20). | [README.md](README.md) |
 | Detailed `README.md` in the root describing the game and how to play | VERIFIED. | [README.md](README.md) |
 | Demo post: link to a) the test subreddit and b) a post running the game; subreddit public, or install `devvit-dev-bot` so admins can join | VERIFIED on 2026-12-04 Subreddit: https://www.reddit.com/r/qubro_haunted_boa_dev/. Post: https://www.reddit.com/r/qubro_haunted_boa_dev/comments/1yc9h8o/qubro_haunted_board_12_20261204/. | [docs/LIVE_APP_FOR_JUDGES.md](docs/LIVE_APP_FOR_JUDGES.md) |
