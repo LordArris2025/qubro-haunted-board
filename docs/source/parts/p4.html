@@ -124,7 +124,7 @@
 <li>If the app is already installed on the test subreddit, the CLI warns that it cannot install it a second time; this is not a failure. Confirm that the installation runs the new version from the app page and by opening a post.</li>
 <li>Make the test subreddit public with fewer than 200 members, create a post (menu item or wait for 00:00 UTC) and test inside the Reddit app on a phone.</li>
 </ol>
-<p>Two version numbers exist: the project version (45.0.0, in <code>package.json</code> and the docs) and Devvit's own upload counter (0.0.x).</p>
+<p>Two version numbers exist: the project version (46.0.0, in <code>package.json</code> and the docs) and Devvit's own upload counter (0.0.x).</p>
 <h2>11.4 Operations runbook</h2>
 <table>
 <tr><th>Situation</th><th>Action</th></tr>
@@ -148,9 +148,7 @@
 </ul>
 <h2>12.2 Not verified (honest list)</h2>
 <ul>
-<li>Behaviour inside the real Reddit app on physical phones and in the desktop Reddit web view.</li>
-<li>The first live 00:00 UTC scheduled post.</li>
-<li>How the synthesised sounds and spoken voices actually sound on real devices; the Safari "Tap to enter" screen is only simulated.</li>
+<li>Verified since the first version of this list: a full run on a phone in the Reddit app (6 Dec 2026, with sound after the iOS silent-switch fix), a full run on desktop, the scheduled 00:00 UTC posts (#13 and #14), and a finished run showing rank, day streak and the leaderboard (7 Dec 2026). Not yet tested: playing while logged out of Reddit, and Android.</li>
 <li>Real Redis latency and leaderboard behaviour under load; per-installation Redis isolation.</li>
 <li>Frame rate on low-end phones (a fallback guard exists but was not benchmarked).</li>
 <li>Screen reader audit.</li>

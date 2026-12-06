@@ -35,5 +35,5 @@ The `onAppInstall` trigger creates the first post.
 | Scheduled post appeared at 00:00 UTC | VERIFIED on 2026-12-05 |
 | Run completed on a phone in the Reddit app | VERIFIED on 2026-12-06 |
 | Run completed on desktop | VERIFIED on 2026-12-04 |
-| Leaderboard and streak updated | [PENDING:leaderboard_streak] |
+| Leaderboard and streak updated | VERIFIED on 2026-12-07 |
 | Logged-out view loads and can play | [PENDING:logged_out] |

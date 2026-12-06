@@ -2,6 +2,9 @@
 
 Versions are whole numbers (v1, v2, v3...). Every change, however small, gets the next number.
 
+## 46.0.0
+- Verification record: leaderboard and streak confirmed on a real phone (finished run on post 14: rank 1 of 1, day streak 1)
+
 ## 45.0.0
 - Demo video link replaced with the correct Reddit footage video (youtu.be/-1vUzG8sn3U)
 

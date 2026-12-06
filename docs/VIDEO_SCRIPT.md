@@ -10,6 +10,6 @@ Upload public to YouTube, Vimeo, Facebook Video or Youku and paste the link in D
 | 20-31 s | An ambush or chest starts a duel: shoot ghosts, throw a knife at the wheel | "Six ways to fight the dead: shoot them, pin them to the wheel, or tear yourself free." |
 | 31-37 s | Reach tile 64: fireworks and the dancing ghost (Test Lab: Victory party) | "Escape and the ghosts celebrate." |
 | 37-44 s | Result sheet, leaderboard, Copy for comment | "Fewest rolls ranks first. Paste your result in the comments." |
-| 44-50 s | Title card: Qubro Haunted Board v45.0.0 | "New board every day at 00:00 UTC." |
+| 44-50 s | Title card: Qubro Haunted Board v46.0.0 | "New board every day at 00:00 UTC." |
 
 Rules: no real brands or people, no music with copyright; the game's own synthesised sounds are fine. Upload public, check it plays while logged out of the video site.
