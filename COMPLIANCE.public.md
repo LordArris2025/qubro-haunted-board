@@ -1,6 +1,6 @@
 # Compliance: official rule to evidence
 
-Project: Qubro Haunted Board v43.0.0. Contest: Reddit's Game of the Day (Devpost, redditgameofday2026.devpost.com). Rules section numbers refer to the Official Rules.
+Project: Qubro Haunted Board v44.0.0. Contest: Reddit's Game of the Day (Devpost, redditgameofday2026.devpost.com). Rules section numbers refer to the Official Rules.
 
 Status words: **VERIFIED** = checked in code, tests, the local preview or the live app (with the date). **ENTRANT** = a statement only the entrant can confirm. **COMMITMENT** = something the entrant keeps in place until the Judging Period ends.
 

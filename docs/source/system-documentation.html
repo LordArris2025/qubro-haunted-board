@@ -36,11 +36,11 @@ tr { break-inside: avoid; }
   <div class="t">Qubro Haunted Board</div>
   <div class="s">System documentation: workflow, architecture and technical reference</div>
   <table>
-    <tr><th>Version</th><td>43.0.0 (app upload counter on Devvit: 0.0.11 at the time of writing)</td></tr>
+    <tr><th>Version</th><td>44.0.0 (app upload counter on Devvit: 0.0.12 expected after upload)</td></tr>
     <tr><th>Platform</th><td>Reddit Devvit Web 0.15.4</td></tr>
     <tr><th>Entry</th><td>Reddit "Game of the Day" hackathon (Devpost)</td></tr>
     <tr><th>App slug</th><td>qubro-haunted-board</td></tr>
-    <tr><th>Written</th><td>6 December 2026, from the source code of version 43.0.0</td></tr>
+    <tr><th>Written</th><td>6 December 2026, from the source code of version 44.0.0</td></tr>
     <tr><th>Language</th><td>English</td></tr>
   </table>
   <p style="color:var(--mute);font-size:9pt;max-width:140mm">Everything in this document was taken from the code in the repository. Where something has not been verified on real Reddit or real devices it is listed in section 12, not claimed.</p>
@@ -396,7 +396,7 @@ tr { break-inside: avoid; }
 <h2>7.3 Rendering and performance</h2>
 <ul>
 <li>The inline splash has no 3D and no sound; the game loads Three.js as a separate lazy chunk (about 539 kB). The main game chunk is about 100 kB plus React (about 229 kB).</li>
-<li>A frame-rate guard (under 18 fps twice) or missing WebGL switches to the 2D board automatically (Low-GFX). Players can also toggle Low-GFX.</li>
+<li>A frame-rate guard (under 12 fps for three seconds in a row, after a 4-second warm-up) or missing WebGL switches to the 2D board automatically (Low-GFX). Players can also toggle Low-GFX.</li>
 <li>The opening, party and idle ghost use SVG, CSS keyframes and a capped-pixel-ratio canvas, with no libraries.</li>
 <li>No external fonts, images, audio or network calls; the atmosphere is CSS gradients and animation.</li>
 <li>Reduced motion: flicker, shake, colour washes, the opening, the bite and the shove are skipped or shortened; waits are capped to 30 ms.</li>
@@ -491,7 +491,7 @@ tr { break-inside: avoid; }
 <li>If the app is already installed on the test subreddit, the CLI warns that it cannot install it a second time; this is not a failure. Confirm that the installation runs the new version from the app page and by opening a post.</li>
 <li>Make the test subreddit public with fewer than 200 members, create a post (menu item or wait for 00:00 UTC) and test inside the Reddit app on a phone.</li>
 </ol>
-<p>Two version numbers exist: the project version (43.0.0, in <code>package.json</code> and the docs) and Devvit's own upload counter (0.0.x).</p>
+<p>Two version numbers exist: the project version (44.0.0, in <code>package.json</code> and the docs) and Devvit's own upload counter (0.0.x).</p>
 <h2>11.4 Operations runbook</h2>
 <table>
 <tr><th>Situation</th><th>Action</th></tr>
@@ -628,7 +628,8 @@ RunStats = {rolls, duelsPlayed, duelsWon, skipped, grabs, charmsUsed}</pre>
 <tr><td>40</td><td>Licence changed from MIT to AGPL-3.0-only.</td></tr>
 <tr><td>41</td><td>Phone layout: 3D view above the board, roll panel sticky at the bottom (CSS only). Devvit upload 0.0.11.</td></tr>
 <tr><td>42, 43</td><td>Phone test, first live cron post and submission recorded; public GitHub repository link; push-github.sh.</td></tr>
-</table>
+
+<tr><td>44</td><td>3D frame-rate guard made lenient (under 12 fps for three seconds).</td></tr></table>
 <p>The full per-version list is in <code>CHANGES.md</code>.</p>
 
 <h1>Appendix E. File inventory</h1>

@@ -2,6 +2,9 @@
 
 Versions are whole numbers (v1, v2, v3...). Every change, however small, gets the next number.
 
+## 44.0.0
+- 3D frame-rate guard made lenient (under 12 fps for three seconds, 4 s warm-up) so 3D is not switched off by short dips; toast says how to turn it back on.
+
 ## 43.0.0
 - Public repository link added (GitHub). No code changed since v41 (Devvit 0.0.11).
 

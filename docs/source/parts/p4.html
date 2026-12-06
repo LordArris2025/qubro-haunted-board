@@ -29,7 +29,7 @@
 <h2>7.3 Rendering and performance</h2>
 <ul>
 <li>The inline splash has no 3D and no sound; the game loads Three.js as a separate lazy chunk (about 539 kB). The main game chunk is about 100 kB plus React (about 229 kB).</li>
-<li>A frame-rate guard (under 18 fps twice) or missing WebGL switches to the 2D board automatically (Low-GFX). Players can also toggle Low-GFX.</li>
+<li>A frame-rate guard (under 12 fps for three seconds in a row, after a 4-second warm-up) or missing WebGL switches to the 2D board automatically (Low-GFX). Players can also toggle Low-GFX.</li>
 <li>The opening, party and idle ghost use SVG, CSS keyframes and a capped-pixel-ratio canvas, with no libraries.</li>
 <li>No external fonts, images, audio or network calls; the atmosphere is CSS gradients and animation.</li>
 <li>Reduced motion: flicker, shake, colour washes, the opening, the bite and the shove are skipped or shortened; waits are capped to 30 ms.</li>
@@ -124,7 +124,7 @@
 <li>If the app is already installed on the test subreddit, the CLI warns that it cannot install it a second time; this is not a failure. Confirm that the installation runs the new version from the app page and by opening a post.</li>
 <li>Make the test subreddit public with fewer than 200 members, create a post (menu item or wait for 00:00 UTC) and test inside the Reddit app on a phone.</li>
 </ol>
-<p>Two version numbers exist: the project version (43.0.0, in <code>package.json</code> and the docs) and Devvit's own upload counter (0.0.x).</p>
+<p>Two version numbers exist: the project version (44.0.0, in <code>package.json</code> and the docs) and Devvit's own upload counter (0.0.x).</p>
 <h2>11.4 Operations runbook</h2>
 <table>
 <tr><th>Situation</th><th>Action</th></tr>

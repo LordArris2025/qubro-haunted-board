@@ -33,7 +33,7 @@ export function HouseView({ board, pos, effect, reduceMotion, onUnavailable }: P
       .then((m) => {
         if (cancelled) return;
         try {
-          scene = m.createHouseScene(canvas, board, { reduceMotion, onSlow: () => unavailable.current('The 3D view was slow, so Low-GFX mode is on.') });
+          scene = m.createHouseScene(canvas, board, { reduceMotion, onSlow: () => unavailable.current('The 3D view was slow, so Low-GFX mode is on. Tap Low-GFX to try 3D again.') });
           scene.setPos(startPos.current);
           sceneRef.current = scene;
           setReady(true);

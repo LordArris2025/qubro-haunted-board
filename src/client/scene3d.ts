@@ -241,11 +241,11 @@ export function createHouseScene(canvas: HTMLCanvasElement, board: DailyBoard, o
   const ro = new ResizeObserver(size);
   if (canvas.parentElement) ro.observe(canvas.parentElement);
 
-  // Frame-rate guard: two slow seconds in a row hands control back to the 2D board.
+  // Frame-rate guard: three very slow seconds in a row (under 12 fps) hand control back to the 2D board.
   let frames = 0;
   let windowStart = performance.now();
   let slowWindows = 0;
-  let warmup = 2;
+  let warmup = 4;
   let reportedSlow = false;
 
   const frame = (now: number) => {
@@ -300,9 +300,9 @@ export function createHouseScene(canvas: HTMLCanvasElement, board: DailyBoard, o
       windowStart = now;
       if (warmup > 0) {
         warmup--;
-      } else if (fps < 18) {
+      } else if (fps < 12) {
         slowWindows++;
-        if (slowWindows >= 2 && !reportedSlow) {
+        if (slowWindows >= 3 && !reportedSlow) {
           reportedSlow = true;
           opts.onSlow();
         }
