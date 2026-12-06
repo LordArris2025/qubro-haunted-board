@@ -2,6 +2,9 @@
 
 Versions are whole numbers (v1, v2, v3...). Every change, however small, gets the next number.
 
+## 47.0.0
+- Verification record: logged-out play confirmed in an Incognito window (game opens, rolls and duels work, run not ranked or saved)
+
 ## 46.0.0
 - Verification record: leaderboard and streak confirmed on a real phone (finished run on post 14: rank 1 of 1, day streak 1)
 
