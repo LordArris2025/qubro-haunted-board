@@ -1,0 +1,164 @@
+<h1>7. Client design</h1>
+<h2>7.1 Component map</h2>
+<table>
+<tr><th>Component</th><th>Role</th></tr>
+<tr><td><code>splash.tsx</code></td><td>Inline card: day number, escapes today, streak, one button (Enter the board, Continue my run or See my report). Uses <code>peekInit</code>.</td></tr>
+<tr><td><code>game.tsx</code>, <code>App.tsx</code></td><td>Expanded game shell: loader and error state with Try again, header, board, hallway, action panel, sheets, scenes.</td></tr>
+<tr><td><code>useGame.ts</code></td><td>The game hook: state, actions list, animation pipeline, saving, finishing, practice mode, Friends mode, scene triggers.</td></tr>
+<tr><td><code>Board2D.tsx</code>, <code>icons.tsx</code></td><td>The 8x8 board with ladder, hand, chest, web, jaw and ambush icons, runes (snake, eye, moon, warning), flame token and the ghost flame.</td></tr>
+<tr><td><code>HouseView.tsx</code>, <code>scene3d.ts</code></td><td>Lazy Three.js hallway that reacts to events (door, chest, lights); falls back to 2D.</td></tr>
+<tr><td><code>Dice3D.tsx</code></td><td>CSS 3D die thrown, bounced and landing on the rolled number; tinted per player in Friends mode.</td></tr>
+<tr><td><code>DuelOverlay.tsx</code> (420 lines)</td><td>All six duels: rules card, Begin button, timer, input handling, verdict. Uses the shared patterns and <code>judgeDuel</code>.</td></tr>
+<tr><td><code>Devour.tsx</code>, <code>Pusher.tsx</code></td><td>Ghost bite scene and ghost shove with a drawn ladder.</td></tr>
+<tr><td><code>Intro.tsx</code>, <code>Celebration.tsx</code>, <code>IdleGhost.tsx</code></td><td>Opening film, escape party, idle nag (section 4.6).</td></tr>
+<tr><td><code>ResultSheet.tsx</code>, <code>HowToSheet.tsx</code>, <code>PartySheets.tsx</code></td><td>Report with rank, top 10, streak and Copy for comment; first-visit help; Friends setup and result.</td></tr>
+<tr><td><code>TestLab.tsx</code></td><td>Developer tool shown only on <code>localhost</code>/<code>127.0.0.1</code>: replay any duel, die, sound, opening, idle ghost, victory party. Never calls the server.</td></tr>
+<tr><td><code>sound.ts</code> (716 lines)</td><td>Web Audio engine and speech (section 7.4).</td></tr>
+<tr><td><code>platform.ts</code></td><td>Devvit bridge with browser fallbacks; preferences and reduced-motion check.</td></tr>
+</table>
+<h2>7.2 State and data flow in <code>useGame</code></h2>
+<ul>
+<li><b>Source of truth:</b> <code>state</code> (a <code>GameState</code>) and <code>actions</code> (the list sent to the server). Both come from the same <code>applyAction</code> used on the server.</li>
+<li><b>Restore:</b> on load, <code>savedActions</code> from <code>/api/init</code> is replayed locally to rebuild the state, so a refresh resumes the run.</li>
+<li><b>Act:</b> an action is applied locally, events are animated step by step (die, walking, bite, shove), then progress is saved fire-and-forget. A failed progress save never blocks play; the full list is sent again on the next save and at completion.</li>
+<li><b>Finish:</b> on <code>finish</code> the hook starts the escape party (about 4.2 s) and calls <code>/api/complete</code> with the full list; save errors show a retry button and the run stays on screen.</li>
+<li><b>Practice:</b> after the ranked run, Practice replays freely and never calls the server.</li>
+<li><b>Seat:</b> in Friends mode <code>seatBoard(board, seat)</code> gives each player a rotated copy of the dice.</li>
+<li>The API client (<code>api.ts</code>) uses a 15 s timeout, 4 s for duel-start, and surfaces the server's error message.</li>
+</ul>
+<h2>7.3 Rendering and performance</h2>
+<ul>
+<li>The inline splash has no 3D and no sound; the game loads Three.js as a separate lazy chunk (about 539 kB). The main game chunk is about 100 kB plus React (about 229 kB).</li>
+<li>A frame-rate guard (under 18 fps twice) or missing WebGL switches to the 2D board automatically (Low-GFX). Players can also toggle Low-GFX.</li>
+<li>The opening, party and idle ghost use SVG, CSS keyframes and a capped-pixel-ratio canvas, with no libraries.</li>
+<li>No external fonts, images, audio or network calls; the atmosphere is CSS gradients and animation.</li>
+<li>Reduced motion: flicker, shake, colour washes, the opening, the bite and the shove are skipped or shortened; waits are capped to 30 ms.</li>
+</ul>
+<h2>7.4 Sound and speech (<code>sound.ts</code>)</h2>
+<table>
+<tr><th>Part</th><th>Details</th></tr>
+<tr><td>Engine</td><td>One <code>AudioContext</code>; oscillators, filtered noise, a generated reverb impulse and a compressor. Helpers <code>hiss</code>, <code>tone</code>, <code>bell</code>, <code>thud</code>, <code>moan</code>. Starts after the first tap; pauses when the tab is hidden; mute silences everything.</td></tr>
+<tr><td>Ambience</td><td>Dread bed: drone, wind, random creaks, whispers, cold bells, knocks; heartbeat in duels.</td></tr>
+<tr><td>Effects (<code>sfx</code>)</td><td>roll, footsteps, shriek, chest and door creak, <code>cheer</code>, <code>gust</code>, <code>wail</code>, <code>thunder</code>, <code>creak</code>, <code>unroll</code>, <code>chime</code>, <code>rise</code>, duel sounds.</td></tr>
+<tr><td><code>voice.say</code></td><td>Idle ghost line: low male-leaning English voice; falls back to a synthesised <code>moan()</code>.</td></tr>
+<tr><td><code>voice.narrate</code></td><td>Opening lines: on-device English female voice (Victoria, Samantha, Karen, Moira, Tessa, Fiona and similar), low pitch, slow rate; silent if none.</td></tr>
+<tr><td>On-device only</td><td>Only voices with <code>localService</code> are used, so no network voice is ever used. The voice list loads lazily, so the first line waits for <code>voiceschanged</code> or 0.8 s.</td></tr>
+<tr><td>Autoplay</td><td><code>unlockAudio()</code> races <code>ctx.resume()</code> against 250 ms. If the context is still not running (typical in Safari), the opening shows a "Tap to enter" gate, and that tap starts both sound and show.</td></tr>
+</table>
+<h2>7.5 Accessibility and comfort</h2>
+<ul>
+<li>Mute button, Low-GFX toggle, reduced-motion support (system setting).</li>
+<li>Tiles use icons as well as colour; Friends players have numbers as well as colours.</li>
+<li>Buttons are labelled; dialogs trap focus on the primary button; large touch targets.</li>
+<li>The opening can be skipped by tap or key; the idle ghost is dismissed by any input.</li>
+</ul>
+<h2>7.6 Browser storage and content rules</h2>
+<p>Only three optional preferences are kept in <code>localStorage</code>: <code>qubro:seenhelp</code>, <code>qubro:lowgfx</code>, <code>qubro:muted</code>. The game works without them. The game has no free-text input: no typed names, no Hall of Fame. Player identity is always the Reddit username from the platform. The board uses no religious symbols (the grave marker is a snake). Graveyard-duel tombstones carry the text "RIP"; this was noted and left unchanged.</p>
+
+<h1>8. Integrity and security model</h1>
+<h2>8.1 Threats and controls</h2>
+<table>
+<tr><th>Threat</th><th>Control</th><th>Residual risk</th></tr>
+<tr><td>Fake score or result</td><td>Client sends actions only; server regenerates the board, replays and computes stats</td><td>None for scores themselves</td></tr>
+<tr><td>Illegal moves, oversized or malformed payloads</td><td>Phase-checked actions; at most 1,200 actions and 24 moves per duel; shape checks; 400 on failure</td><td>None known</td></tr>
+<tr><td>Previewing future dice</td><td>Future and pre-launch dates refused</td><td>The 400 dice of the current day are sent to the client</td></tr>
+<tr><td>Rewind a bad run and retry</td><td>Saves and finish must continue the saved run (409 otherwise); stale shorter saves ignored</td><td>A run whose saves never reached the server can still be submitted whole</td></tr>
+<tr><td>Refresh to retry a duel</td><td>Duel marker plus forfeit action on next open</td><td>A modified client that never calls duel-start is not stopped; poor connection gives one grace return</td></tr>
+<tr><td>Duplicate ranking</td><td><code>hSetNX</code> per player per day</td><td>None</td></tr>
+<tr><td>Automated play of duels</td><td>Minimum tap gaps and reaction times in <code>judgeDuel</code></td><td>The server cannot prove a human tapped; a modified client could compute winning taps</td></tr>
+<tr><td>Copying a winning duel from the ghost</td><td>The ghost holds the tile path only, built server-side</td><td>A cheater at rank 1 would also become the ghost</td></tr>
+<tr><td>Double posts</td><td>Redis claim; claim released on failure</td><td>The forced menu item can intentionally add one</td></tr>
+<tr><td>Open endpoints</td><td>Only Devvit routes; platform supplies the user; moderator menu limited to moderators</td><td>Internal route protection relies on Devvit</td></tr>
+<tr><td>Secrets</td><td>None in the project; no external services</td><td>None</td></tr>
+</table>
+<h2>8.2 Fairness of daily content</h2>
+<p>Every board is checked for solvability, minimum rolls (4 to 14) and par (11 to 36). Tests cover 3,650 consecutive days, plus a "game is deterministic, winnable and lost by doing nothing" test over all six duels and 400 random complete runs replayed to identical results.</p>
+
+<h1>9. Privacy and compliance summary</h1>
+<table>
+<tr><th>Item</th><th>Stored</th><th>Retention</th></tr>
+<tr><td>Reddit username (leaderboard, result, ghost)</td><td>Yes, from <code>context.username</code></td><td>Until the app is removed or deletion is requested</td></tr>
+<tr><td>Action log for the day</td><td>Yes (rolls, choices, duel tap times)</td><td>3 days for in-progress; finished results stay</td></tr>
+<tr><td>Open duel marker</td><td>A number</td><td>3 days</td></tr>
+<tr><td>Streak</td><td>current, best, last date</td><td>Until removal</td></tr>
+<tr><td>Ghost</td><td>Tile path, username, rolls</td><td>30 days per day key</td></tr>
+<tr><td>Daily totals, post claim</td><td>Counts, post id; no personal data</td><td>Until removal</td></tr>
+<tr><td>Friends mode</td><td>Browser only, never sent</td><td>Gone on refresh</td></tr>
+<tr><td>Voice</td><td>On-device speech synthesis; nothing recorded or sent</td><td>None</td></tr>
+</table>
+<p>No ads, analytics, tracking, cookies of its own, external network requests, emails, real names or payments. The public leaderboard shows <code>u/username</code>, rolls, duels won and grabs for the day's top 10. Requests to change or delete data go to the developer contact in <code>PRIVACY.md</code> (the contact placeholder must be filled before submission). The app follows Reddit's Developer Terms and Devvit rules and makes no claim of certification by Reddit. Details: <code>PRIVACY.md</code>, <code>COMPLIANCE.public.md</code>.</p>
+
+<h1>10. Quality: tests and verification</h1>
+<h2>10.1 Automated tests (100, Vitest)</h2>
+<table>
+<tr><th>File</th><th>Tests</th><th>Covers</th></tr>
+<tr><td><code>generator.test.ts</code></td><td>9</td><td>PRNG determinism, date numbering, layout, 3,650 days valid and playable and different day to day</td></tr>
+<tr><td><code>game.test.ts</code></td><td>37</td><td>Moves, ladders, ghosts and charms, cobwebs, traps, ambushes, chests, rewards and penalties, hazard duels, the six duels (deterministic, winnable, lost by doing nothing), 400 random runs replayed, par run, tampering rejected, scoring order, share text</td></tr>
+<tr><td><code>party.test.ts</code></td><td>15</td><td>Friends mode: per-seat dice, labels and colours, turn order, final round, ranking and ties, comment text</td></tr>
+<tr><td><code>api.test.ts</code></td><td>39</td><td>init, complete, progress, duel-start, rewind refusal, duel forfeit, streaks, totals, ghost, logged-out viewers, idempotent posting (Redis is an in-memory mock)</td></tr>
+</table>
+<h2>10.2 Gates</h2>
+<p><code>./run.sh check</code> runs the type check, lint, tests, build and a placeholder scan. <code>tools/verify-docs.mjs</code> checks that documents agree with code (versions, slug, links, test count, devvit.json claims, dependency credits, secrets). <code>npm run check:final</code> additionally fails while any <code>[FILL:...]</code> placeholder remains.</p>
+<h2>10.3 Browser checks</h2>
+<p>Headless Chromium at phone size was used for screenshots and for frame captures of the opening (including the die throw) and a played run, with no console errors. Sound and speech cannot be heard in headless tests; a fake voice list and a stubbed audio state were used to test the voice path and the "Tap to enter" gate.</p>
+
+<h1>11. Build, configuration, deployment and operations</h1>
+<h2>11.1 Commands</h2>
+<table>
+<tr><th>Command</th><th>Does</th></tr>
+<tr><td><code>./run.sh</code></td><td>Stop old services, build, start the local preview (simulated login and leaderboard, not Reddit)</td></tr>
+<tr><td><code>./run.sh check</code></td><td>Type check, lint, 100 tests, build, placeholder scan</td></tr>
+<tr><td><code>./run.sh dev</code></td><td><code>devvit playtest</code> on a test subreddit</td></tr>
+<tr><td><code>./run.sh deploy</code></td><td>Checks, then <code>devvit upload</code></td></tr>
+<tr><td><code>npm run bump -- "message"</code></td><td>Whole-number version bump in package.json, lock, manifest, README and a CHANGES entry</td></tr>
+<tr><td><code>npm run fill</code>, <code>npm run check:final</code></td><td>Fill submission placeholders from <code>submission.config.json</code>, then verify none remain</td></tr>
+</table>
+<h2>11.2 <code>devvit.json</code></h2>
+<p>Name <code>qubro-haunted-board</code>; post entrypoints <code>default</code> (<code>splash.html</code>, regular height) and <code>game</code> (<code>game.html</code>); server <code>dist/server/index.cjs</code>; permission <code>redis: true</code> only; two moderator menu items; scheduler task <code>daily-post</code> with cron <code>0 0 * * *</code>; trigger <code>onAppInstall</code>. No HTTP fetch permission is requested because the app makes no external requests.</p>
+<h2>11.3 Deployment flow</h2>
+<ol>
+<li><code>npx devvit login</code> on the developer's computer (the token is stored locally).</li>
+<li><code>./run.sh deploy</code>: checks, then <code>devvit upload</code>. Devvit builds the web assets, bumps its own upload counter (for example 0.0.8) and uploads.</li>
+<li>If the app is already installed on the test subreddit, the CLI warns that it cannot install it a second time; this is not a failure. Confirm that the installation runs the new version from the app page and by opening a post.</li>
+<li>Make the test subreddit public with fewer than 200 members, create a post (menu item or wait for 00:00 UTC) and test inside the Reddit app on a phone.</li>
+</ol>
+<p>Two version numbers exist: the project version (35.0.0, in <code>package.json</code> and the docs) and Devvit's own upload counter (0.0.x).</p>
+<h2>11.4 Operations runbook</h2>
+<table>
+<tr><th>Situation</th><th>Action</th></tr>
+<tr><td>No post appeared at 00:00 UTC</td><td>Moderator menu: Create today's Qubro Haunted Board post (idempotent). Check scheduler logs on the developer page.</td></tr>
+<tr><td>Post was deleted by mistake</td><td>Use "Create a NEW ... post" (forced); the day's data in Redis is unaffected.</td></tr>
+<tr><td>Wrong day numbers</td><td><code>FIRST_DAY</code> in <code>src/shared/dailyGenerator.ts</code> (currently 2026-11-23); changing it changes numbers and titles, never boards.</td></tr>
+<tr><td>A player asks for deletion</td><td>Delete their keys (<code>res</code>, <code>lb</code>, <code>run</code>, <code>duel</code>, <code>streak</code>, <code>ghost</code> if theirs) and answer at the contact given in <code>PRIVACY.md</code>.</td></tr>
+<tr><td>Board looks wrong or the game will not load</td><td>Try again button; check the server logs for <code>init failed</code>; the generator is deterministic, so compare with a local run for the same date.</td></tr>
+</table>
+<p><b>Must not change:</b> the seed salt <code>qubro-haunted-house:{date}</code> in <code>dailyGenerator.ts</code> (it would change every board and invalidate saved runs).</p>
+
+<h1>12. Known limits and not yet verified</h1>
+<h2>12.1 Design limits</h2>
+<ul>
+<li>The server cannot prove a human performed a duel; a modified client could compute winning taps.</li>
+<li>Duel-leaving protection depends on the client calling <code>/api/duel-start</code>; a modified client that skips it, or that never sends progress and submits only a finished run, is not stopped.</li>
+<li>The best run becomes the ghost; a cheater at rank 1 would be copied by it.</li>
+<li>An older day's post can still be finished and ranked on that day's board (streaks are not affected).</li>
+<li>Friends mode is local, unranked and lost on refresh.</li>
+<li>No comment posting, flair or snoovatars; no multi-subreddit leaderboard; no in-app report button.</li>
+</ul>
+<h2>12.2 Not verified (honest list)</h2>
+<ul>
+<li>Behaviour inside the real Reddit app on physical phones and in the desktop Reddit web view.</li>
+<li>The first live 00:00 UTC scheduled post.</li>
+<li>How the synthesised sounds and spoken voices actually sound on real devices; the Safari "Tap to enter" screen is only simulated.</li>
+<li>Real Redis latency and leaderboard behaviour under load; per-installation Redis isolation.</li>
+<li>Frame rate on low-end phones (a fallback guard exists but was not benchmarked).</li>
+<li>Screen reader audit.</li>
+<li>The text of the Devvit Rules was read only through an unofficial mirror; handling of deleted Reddit accounts is not documented by the platform.</li>
+</ul>
+
+<h1>13. Roadmap</h1>
+<ul>
+<li>Weekly challenge boards.</li>
+<li>Subreddit-versus-subreddit totals.</li>
+<li>Optional comment posting for players who opt in.</li>
+<li>A moderator and user report path, if the platform provides one.</li>
+</ul>

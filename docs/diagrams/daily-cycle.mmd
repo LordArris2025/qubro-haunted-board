@@ -1,0 +1,7 @@
+flowchart TD
+  A["00:00 UTC cron fires"] --> B{"Redis claim key\ndaily:DATE:post set?"}
+  B -- "no: claim it (set nx)" --> C["submitCustomPost\nQubro Haunted Board #N (DATE)\npostData {date}"]
+  B -- "yes" --> D["Skip: one post per UTC day"]
+  C -- "failure" --> E["Release claim so a retry can post"]
+  C --> F["Players open the post"]
+  F --> G["generateBoard(DATE)\nsame board + dice for everyone"]

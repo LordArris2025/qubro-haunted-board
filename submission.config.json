@@ -1,0 +1,30 @@
+{
+  "_help": "Fill this file once, then run: npm run fill. Required values must be non-empty. Optional ones may stay empty. 'done' keys: put the date (e.g. 2026-12-01) when you really verified each item; leave empty if not done.",
+  "values": {
+    "AUTHOR_NAME": "Lordharris2020",
+    "CONTACT": "lordharris2020@gmail.com",
+    "TEAM": "Individual entry",
+    "CREATED_DATE": "11 Nov 2026",
+    "SUBREDDIT_URL": "https://www.reddit.com/r/qubro_haunted_boa_dev/",
+    "POST_URL": "https://www.reddit.com/r/qubro_haunted_boa_dev/comments/1yc9h8o/qubro_haunted_board_12_20261204/",
+    "DEVPOST_URL": "https://devpost.com/software/qubro-haunted-board",
+    "VIDEO_URL": "https://www.youtube.com/watch?v=hxbcWrATMMk",
+    "VIDEO_SECONDS": "51 s",
+    "VIDEO_DEVICE": "a desktop browser on reddit.com",
+    "REPO_URL": "https://github.com/LordArris2025/qubro-haunted-board",
+    "FEEDBACK_DATE": ""
+  },
+  "optional": ["VIDEO_URL", "VIDEO_SECONDS", "VIDEO_DEVICE", "REPO_URL", "FEEDBACK_DATE"],
+  "done": {
+    "uploaded": "2026-12-04",
+    "installed": "2026-12-04",
+    "first_post": "2026-12-04",
+    "demo_post": "2026-12-04",
+    "cron_seen": "2026-12-05",
+    "phone_test": "2026-12-06",
+    "desktop_test": "2026-12-04",
+    "leaderboard_streak": "",
+    "logged_out": "",
+    "submitted": "2026-12-04"
+  }
+}

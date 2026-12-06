@@ -1,0 +1,78 @@
+<h1>4. System workflows</h1>
+<h2>4.1 Daily post creation</h2>
+<p>Three triggers call the same idempotent function <code>createDailyPost(date)</code>: the cron task at 00:00 UTC, the moderator menu item, and the install trigger. A Redis claim guarantees one post per day even if two triggers fire together.</p>
+<div class="fig">
+{{FIG2}}
+<div class="cap">Figure 2. Daily post creation. The forced menu item skips the claim on purpose (moderator testing).</div></div>
+<h2>4.2 Player session</h2>
+<div class="fig">
+{{FIG3}}
+<div class="cap">Figure 3. A player session. Rolls and choices are local; the server is called on open, before each duel, on each progress save and once at the end.</div></div>
+<h3>What happens on open (<code>/api/init</code>)</h3>
+<ol>
+<li>The board date comes from the post's <code>postData.date</code>. A missing, malformed, pre-launch or future date falls back to today (UTC), so nobody can preview tomorrow's dice.</li>
+<li>The server regenerates the board from the date and reads top 10, player count, ghost and totals in parallel.</li>
+<li>For a logged-in user it reads the scored result, the saved run and the streak. If a result exists the player lands on the report.</li>
+<li>If the saved run ends in an open duel and this is not a peek, <code>resumeOpenDuel</code> applies the leave-a-duel rule (section 4.4).</li>
+<li>Logged-out viewers get the board and the public data, can play, and are never saved or ranked.</li>
+</ol>
+<h2>4.3 Turn state machine</h2>
+<div class="fig">
+{{FIG4}}
+<div class="cap">Figure 4. Phases of <code>GameState.phase</code>. Dashed arrows return to <code>roll</code>. A roll landing on a ladder, plain tile or reaching 64 never leaves <code>roll</code>/<code>done</code>.</div></div>
+<h3>Landing order (<code>land()</code> in <code>game.ts</code>)</h3>
+<ol>
+<li>Tile 64 or beyond: position 64, phase <code>done</code>, event <code>finish</code>.</li>
+<li>Ladder: move up, phase stays <code>roll</code>.</li>
+<li>Ghost hand: with a charm, phase <code>ghost</code> (player chooses); without, a Grave Grip duel starts at once.</li>
+<li>Bone trap: Skull Shuffle starts. Cobweb: Cut the Web starts.</li>
+<li>Ambush (only when a roll lands, not from bonus steps, and not already fought): a duel the player cannot skip.</li>
+<li>Chest (same conditions): phase <code>treasure</code>, offer to risk a duel or skip.</li>
+<li>Otherwise phase <code>roll</code>.</li>
+</ol>
+<p>Penalty moves (losing a duel, being dragged by a ghost hand) never trigger tile effects at the destination.</p>
+<h2>4.4 Duel lifecycle and leaving a duel</h2>
+<div class="fig">
+<svg viewBox="0 0 700 215" width="700" font-family="Liberation Sans, Arial" font-size="11.5">
+<defs><marker id="e" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#333"/></marker></defs>
+<g text-anchor="middle">
+<rect x="8" y="20" width="118" height="46" rx="6" fill="#f1eef7" stroke="#5b2a86"/><text x="67" y="40">Landing opens</text><text x="67" y="55">a duel</text>
+<rect x="150" y="20" width="132" height="46" rx="6" fill="#f1eef7" stroke="#5b2a86"/><text x="216" y="40">POST /duel-start</text><text x="216" y="55">marker = run length</text>
+<rect x="306" y="20" width="118" height="46" rx="6" fill="#f1eef7" stroke="#5b2a86"/><text x="365" y="40">Player plays</text><text x="365" y="55">(taps with times)</text>
+<rect x="448" y="20" width="118" height="46" rx="6" fill="#f1eef7" stroke="#5b2a86"/><text x="507" y="40">Action {duel,</text><text x="507" y="55">moves, reward}</text>
+<rect x="590" y="20" width="102" height="46" rx="6" fill="#eef7f1" stroke="#2e7d4f"/><text x="641" y="40">/progress</text><text x="641" y="55">marker cleared</text>
+<rect x="150" y="125" width="132" height="62" rx="6" fill="#fbf3ec" stroke="#b3541e"/><text x="216" y="145">Player leaves</text><text x="216" y="160">(refresh, close)</text><text x="216" y="175" font-size="10">no duel action sent</text>
+<rect x="320" y="125" width="170" height="62" rx="6" fill="#fbf3ec" stroke="#b3541e"/><text x="405" y="145">Next /api/init (not peek):</text><text x="405" y="160">marker == run length</text><text x="405" y="175" font-size="10">append empty duel action</text>
+<rect x="520" y="125" width="172" height="62" rx="6" fill="#fbf3ec" stroke="#b3541e"/><text x="606" y="145">Empty moves are a loss in</text><text x="606" y="160">every duel; run saved,</text><text x="606" y="175">marker cleared, forfeited=true</text></g>
+<g stroke="#333" fill="none" stroke-width="1.3" marker-end="url(#e)"><path d="M126 43 H148"/><path d="M282 43 H304"/><path d="M424 43 H446"/><path d="M566 43 H588"/><path d="M366 66 V120" stroke-dasharray="4 3"/><path d="M282 156 H318"/><path d="M490 156 H518"/></g>
+<text x="372" y="100" font-size="10">leaves instead</text>
+</svg>
+<div class="cap">Figure 5. A duel and the rule for leaving one.</div></div>
+<p>If the <code>duel-start</code> call fails or takes over 4 seconds, the duel still opens, so a bad connection is not punished. In that case the first return only records the marker; a second return counts it as lost. This is a deliberate trade-off (section 8).</p>
+<h2>4.5 Friends mode (client only)</h2>
+<ol>
+<li>The player picks 2 to 5 players: Player 1 to Player 5 with fixed colours and numbers.</li>
+<li>Each seat reads the day's dice list from a different start (<code>seatBoard</code> rotates by <code>seat * 97 % length</code>; seat 0 is the daily sequence), so players do not roll identical numbers.</li>
+<li><code>advance</code> hands the turn on; players who finished are skipped; the round in which someone escapes is the last one, so everyone gets the same number of turns.</li>
+<li><code>rankParty</code> orders by rolls, then duels won, then fewer grabs; ties are shown as ties. <code>partyShareText</code> makes a comment line.</li>
+<li>Nothing is sent to the server; a refresh ends the group game.</li>
+</ol>
+<h2>4.6 Client scenes</h2>
+<table>
+<tr><th>Scene</th><th>Trigger</th><th>Behaviour</th></tr>
+<tr><td>Opening (<code>Intro.tsx</code>)</td><td>Every time the game opens; skipped under reduced motion; tap, Escape, Enter or Space skips</td><td>About 8.6 s then fade. Four ghosts (red, blue, yellow, white) walk to a haunted house; the white one unrolls the real daily board and throws a decorative die onto it. A woman's voice welcomes the player.</td></tr>
+<tr><td>Ghost bite (<code>Devour</code>)</td><td>Losing a duel</td><td>Ghost lunges over the hallway view (full screen on phones), then drags the flame back tile by tile.</td></tr>
+<tr><td>Ghost shove (<code>Pusher</code>)</td><td>Ladder or loss</td><td>A ghost shoves the flame up a drawn ladder or back down.</td></tr>
+<tr><td>Idle ghost (<code>IdleGhost</code>)</td><td>25 s with no input while waiting for a move</td><td>Big ghost floats up for 9 s with a speech bubble and a spoken line, repeats while idle, any input dismisses it.</td></tr>
+<tr><td>Escape party (<code>Celebration</code>)</td><td><code>finish</code> event</td><td>About 4 s of canvas fireworks and paper scraps and a dancing ghost; seat colour in Friends mode; still picture under reduced motion.</td></tr>
+</table>
+<div class="fig">
+<svg viewBox="0 0 700 150" width="700" font-family="Liberation Sans, Arial" font-size="10.5">
+<rect x="20" y="40" width="660" height="28" fill="#f5f2fa" stroke="#d9d4e4"/>
+<g fill="#5b2a86" opacity=".85"><rect x="20" y="40" width="48" height="28"/><rect x="68" y="40" width="270" height="28" opacity=".45"/><rect x="338" y="40" width="60" height="28" opacity=".7"/><rect x="398" y="40" width="127" height="28" opacity=".45"/><rect x="525" y="40" width="68" height="28" opacity=".7"/><rect x="593" y="40" width="87" height="28" opacity=".3"/></g>
+<g font-size="10" text-anchor="middle"><text x="44" y="34">0.0</text><text x="150" y="34">0.7 welcome</text><text x="345" y="34">4.1 line 2</text><text x="462" y="34">4.9 unroll</text><text x="560" y="34">5.6 throw</text><text x="636" y="34">6.65 chime</text></g>
+<g font-size="10"><text x="20" y="92">0 s: wind. 1.3 to 2.5 s: three wails. 2.85 s: thunder. 3.2 s: door creak.</text>
+<text x="20" y="108">0.7 s: "Welcome to Qubro Haunted Board". 4.1 s: "Roll the dice, escape, if you can."</text>
+<text x="20" y="124">4.9 s: board unrolls. 5.45 s: arm swing. 5.6 s: die in flight, bounces, lands (value 6, decorative). 7.9 s: fade out, game starts (8.6 s).</text></g>
+</svg>
+<div class="cap">Figure 6. Opening timeline (timers in <code>Intro.tsx</code>, keyframes in <code>index.css</code>).</div></div>

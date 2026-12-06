@@ -1,0 +1,1734 @@
+/* Qubro Haunted Board: one small stylesheet, no external fonts or assets. */
+
+:root {
+  --bg: #0d0a12;
+  --panel: #17121f;
+  --panel-2: #1e1729;
+  --line: #2a2236;
+  --line-2: #3a3150;
+  --text: #e9e2d3;
+  --muted: #a89fb5;
+  --amber: #f2a93b;
+  --amber-ink: #1a1208;
+  --gold: #d9a867;
+  --coral: #e87d72;
+  --teal: #7fd1c0;
+  --ladder-bg: #2a2118;
+  --ladder-line: #6b5430;
+  --ghost-bg: #2a1618;
+  --ghost-line: #6b2f2b;
+  --chest-bg: #142628;
+  --chest-line: #2f6a63;
+  --serif: Palatino, 'Palatino Linotype', Georgia, 'Times New Roman', serif;
+  --sans: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 16px;
+  line-height: 1.4;
+  -webkit-text-size-adjust: 100%;
+}
+
+#root {
+  min-height: 100%;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+button:focus-visible,
+a:focus-visible {
+  outline: 3px solid var(--teal);
+  outline-offset: 2px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ---------- buttons ---------- */
+
+.btn {
+  min-height: 48px;
+  padding: 0 20px;
+  border-radius: 12px;
+  border: 1px solid var(--line-2);
+  background: transparent;
+  font-weight: 600;
+}
+.btn:hover:not(:disabled) {
+  background: var(--panel-2);
+}
+.btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.btn-primary {
+  background: var(--amber);
+  color: var(--amber-ink);
+  border-color: var(--amber);
+  font-weight: 700;
+}
+.btn-primary:hover:not(:disabled) {
+  background: #f7b958;
+}
+.btn-teal {
+  background: var(--chest-bg);
+  border-color: var(--chest-line);
+}
+.btn-coral {
+  background: var(--ghost-bg);
+  border-color: var(--ghost-line);
+}
+.btn-icon {
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.btn-sm {
+  min-height: 44px;
+  padding: 0 14px;
+  font-size: 14px;
+}
+
+/* ---------- layout ---------- */
+
+.app {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.brand small {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  color: var(--amber);
+}
+.brand h1 {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 22px;
+  line-height: 1.1;
+}
+.chips {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.chip {
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--panel-2);
+  border: 1px solid var(--line-2);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.note {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.stage {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+@media (min-width: 900px) {
+  .stage {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+  }
+  .brand h1 {
+    font-size: 26px;
+  }
+}
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 12px;
+}
+.panel h2 {
+  margin: 0 0 8px;
+  font-size: 12px;
+  letter-spacing: 0.16em;
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.banner {
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--panel-2);
+  border: 1px solid var(--line-2);
+  font-size: 14px;
+}
+
+/* ---------- 3D view ---------- */
+
+.house {
+  position: relative;
+  height: 220px;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: #07050b;
+}
+@media (min-width: 900px) {
+  .house {
+    height: 340px;
+  }
+}
+.house canvas,
+.house .house-fallback {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.house-fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 16px;
+  color: var(--muted);
+  font-size: 14px;
+  background: radial-gradient(ellipse at 50% 100%, rgba(242, 169, 59, 0.16), transparent 60%), #0a0710;
+}
+.house-tag {
+  position: absolute;
+  top: 10px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgba(13, 10, 18, 0.8);
+  border: 1px solid var(--line-2);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+.house-tag.left {
+  left: 10px;
+}
+.house-tag.right {
+  right: 10px;
+}
+
+/* ---------- board ---------- */
+
+.board-wrap {
+  position: relative;
+}
+.board {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 4px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.tile {
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: 7px;
+  border: 1px solid var(--line-2);
+  background: #211a2c;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.tile.visited {
+  background: #2c2236;
+}
+.tile.ladder {
+  background: var(--ladder-bg);
+  border-color: var(--ladder-line);
+}
+.tile.ghost {
+  background: var(--ghost-bg);
+  border-color: var(--ghost-line);
+}
+.tile.chest {
+  background: var(--chest-bg);
+  border-color: var(--chest-line);
+}
+.tile.chest.used {
+  opacity: 0.55;
+}
+.tile.here {
+  border-color: var(--amber);
+  box-shadow: inset 0 0 0 1px var(--amber);
+}
+.tile .n {
+  position: absolute;
+  top: 2px;
+  left: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+  line-height: 1;
+}
+.tile .lab {
+  position: absolute;
+  bottom: 2px;
+  right: 4px;
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1;
+}
+.tile svg {
+  width: 44%;
+  height: 44%;
+  margin-top: 8%;
+}
+@media (max-width: 520px) {
+  .tile .lab {
+    display: none;
+  }
+}
+
+.token {
+  position: absolute;
+  width: 12.5%;
+  height: 12.5%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  transition: transform 150ms ease-out;
+}
+.token i {
+  width: 56%;
+  height: 56%;
+  border-radius: 50%;
+  background: var(--amber);
+  box-shadow: 0 0 18px 4px rgba(242, 169, 59, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.token i::after {
+  content: '';
+  width: 36%;
+  height: 36%;
+  border-radius: 50%;
+  background: var(--amber-ink);
+}
+
+/* ---------- controls ---------- */
+
+.controls {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.dierow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.die {
+  width: 60px;
+  height: 60px;
+  flex: none;
+  border-radius: 14px;
+  background: #f4eee0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #1a1208;
+  font-weight: 800;
+  font-size: 26px;
+}
+.die.rolling {
+  animation: shake 0.45s linear;
+}
+@keyframes shake {
+  0% {
+    transform: rotate(0);
+  }
+  25% {
+    transform: rotate(-14deg) translateY(-3px);
+  }
+  50% {
+    transform: rotate(12deg);
+  }
+  75% {
+    transform: rotate(-8deg) translateY(-2px);
+  }
+  100% {
+    transform: rotate(0);
+  }
+}
+.prompt {
+  flex: 1;
+  min-width: 0;
+}
+.prompt strong {
+  display: block;
+  font-size: 17px;
+}
+.prompt span {
+  font-size: 13px;
+  color: var(--muted);
+}
+.actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.actions .btn {
+  flex: 1 1 140px;
+}
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.stat {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--panel-2);
+  border: 1px solid var(--line-2);
+}
+.stat small {
+  display: block;
+  font-size: 11px;
+  color: var(--muted);
+}
+.stat b {
+  font-size: 18px;
+}
+.log {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  color: var(--muted);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 52px;
+}
+.log li:first-child {
+  color: var(--text);
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.legend svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* ---------- overlays ---------- */
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  background: rgba(7, 5, 11, 0.86);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 12px;
+  overflow-y: auto;
+}
+.sheet {
+  width: 100%;
+  max-width: 460px;
+  margin: auto;
+  background: var(--panel);
+  border: 1px solid var(--line-2);
+  border-radius: 16px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.sheet h2 {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 24px;
+}
+.sheet p {
+  margin: 0;
+}
+.sheet ul {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.timer {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--panel-2);
+  overflow: hidden;
+}
+.timer i {
+  display: block;
+  height: 100%;
+  background: var(--amber);
+}
+.tapbtn {
+  min-height: 76px;
+  font-size: 20px;
+}
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.pair > div {
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 13px;
+}
+.pair .win {
+  background: var(--chest-bg);
+  border: 1px solid var(--chest-line);
+}
+.pair .lose {
+  background: var(--ghost-bg);
+  border: 1px solid var(--ghost-line);
+}
+.pair b {
+  display: block;
+  font-size: 12px;
+}
+
+/* ---------- result ---------- */
+
+.hero {
+  text-align: center;
+}
+.hero .kicker {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  color: var(--amber);
+}
+.hero .big {
+  font-family: var(--serif);
+  font-size: 64px;
+  font-weight: 700;
+  color: var(--amber);
+  line-height: 1;
+}
+.grid3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  text-align: center;
+}
+.card {
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--panel-2);
+  border: 1px solid var(--line-2);
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.5;
+  word-break: break-word;
+  user-select: all;
+}
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.table th {
+  text-align: left;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+  font-weight: 700;
+  padding: 4px 6px;
+}
+.table td {
+  padding: 6px;
+  border-top: 1px solid var(--line);
+}
+.table tr.me td {
+  color: var(--amber);
+  font-weight: 700;
+}
+.table td.num,
+.table th.num {
+  text-align: right;
+}
+
+.error {
+  color: var(--coral);
+}
+
+/* ---------- splash (inline post) ---------- */
+
+.splash {
+  min-height: 100vh;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 12px;
+  background: radial-gradient(ellipse at 50% 0%, rgba(242, 169, 59, 0.16), transparent 55%), var(--bg);
+}
+.splash h1 {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 28px;
+  line-height: 1.1;
+}
+.splash .facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .die.rolling {
+    animation: none;
+  }
+  .token {
+    transition: none;
+  }
+}
+
+.sheet li svg { vertical-align: -3px; margin-right: 2px; }
+
+/* ---------- haunted atmosphere (pure CSS: no images, no data URIs) ---------- */
+
+:root {
+  --blood: #8f2a2a;
+  --ember: #ff9a3c;
+  --ghostglow: rgba(232, 125, 114, 0.55);
+}
+
+/* Dark edges around the whole page, under dialogs. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 45%, transparent 38%, rgba(0, 0, 0, 0.62) 100%);
+}
+.app,
+.splash {
+  position: relative;
+  z-index: 0;
+}
+
+/* Title: a slow, dim candle flicker (well under 3 flashes per second). */
+.brand h1,
+.splash h1 {
+  text-shadow: 0 0 14px rgba(143, 42, 42, 0.55);
+  animation: titleflicker 7s infinite;
+}
+@keyframes titleflicker {
+  0%, 18%, 22%, 62%, 66%, 100% { opacity: 1; }
+  20% { opacity: 0.72; }
+  64% { opacity: 0.8; }
+}
+
+/* The board: cold stone floor lit by candles, with drifting mist. */
+.panel.haunted {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 50% 120%, rgba(143, 42, 42, 0.22), transparent 60%),
+    radial-gradient(ellipse at 10% 0%, rgba(255, 154, 60, 0.1), transparent 45%),
+    linear-gradient(180deg, #120d19, #0b0810);
+  border-color: #3a1f27;
+  box-shadow: inset 0 0 60px rgba(0, 0, 0, 0.8), 0 0 28px rgba(143, 42, 42, 0.18);
+}
+.panel.haunted > * {
+  position: relative;
+  z-index: 2;
+}
+.panel.haunted::before,
+.panel.haunted::after {
+  content: '';
+  position: absolute;
+  inset: -20%;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 40% 24% at 20% 30%, rgba(190, 200, 220, 0.1), transparent 70%),
+    radial-gradient(ellipse 46% 26% at 70% 65%, rgba(190, 200, 220, 0.09), transparent 70%),
+    radial-gradient(ellipse 30% 20% at 45% 90%, rgba(190, 200, 220, 0.08), transparent 70%);
+  animation: mist 38s linear infinite;
+}
+.panel.haunted::after {
+  animation-duration: 57s;
+  animation-direction: reverse;
+  opacity: 0.8;
+}
+@keyframes mist {
+  from { transform: translateX(-8%) translateY(0); }
+  50% { transform: translateX(8%) translateY(3%); }
+  to { transform: translateX(-8%) translateY(0); }
+}
+
+/* Worn stone tiles. */
+.tile {
+  background: linear-gradient(145deg, #231b2e, #181220);
+  border-color: #33283f;
+  box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+.tile::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 7px;
+  pointer-events: none;
+  background:
+    linear-gradient(115deg, transparent 46%, rgba(0, 0, 0, 0.35) 47%, transparent 48.5%),
+    linear-gradient(28deg, transparent 62%, rgba(0, 0, 0, 0.28) 63%, transparent 64.2%);
+  opacity: 0.7;
+}
+.tile.visited {
+  background: linear-gradient(145deg, #3a2a2c, #231a1f);
+  border-color: #5a3b2c;
+  box-shadow: inset 0 0 14px rgba(255, 154, 60, 0.14), inset 0 0 10px rgba(0, 0, 0, 0.6);
+}
+.tile.ladder {
+  background: linear-gradient(145deg, #2f2416, #1e160d);
+  box-shadow: inset 0 0 14px rgba(217, 168, 103, 0.18), inset 0 0 10px rgba(0, 0, 0, 0.6);
+}
+.tile.ghost {
+  background: linear-gradient(145deg, #34161a, #1c0b0e);
+  animation: ghostpulse 3.4s ease-in-out infinite;
+}
+@keyframes ghostpulse {
+  0%, 100% { box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.65), 0 0 4px rgba(232, 125, 114, 0.15); }
+  50% { box-shadow: inset 0 0 12px rgba(143, 42, 42, 0.5), 0 0 14px var(--ghostglow); }
+}
+.tile.ghost svg {
+  filter: drop-shadow(0 0 5px rgba(232, 125, 114, 0.8));
+}
+.tile.chest {
+  background: linear-gradient(145deg, #102a2b, #0a1819);
+  animation: chestshimmer 5s ease-in-out infinite;
+}
+@keyframes chestshimmer {
+  0%, 100% { box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.65), 0 0 3px rgba(127, 209, 192, 0.1); }
+  50% { box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.5), 0 0 12px rgba(127, 209, 192, 0.4); }
+}
+.tile.here {
+  animation: none;
+  box-shadow: inset 0 0 0 1px var(--ember), 0 0 18px rgba(255, 154, 60, 0.5);
+}
+
+/* The player token is a candle flame. */
+.token i {
+  width: 46%;
+  height: 62%;
+  border-radius: 50% 50% 46% 46% / 62% 62% 38% 38%;
+  background: radial-gradient(ellipse at 50% 70%, #fff3c4 0 22%, #ffc15a 45%, #ff7a1f 80%);
+  box-shadow: 0 0 20px 6px rgba(255, 154, 60, 0.6), 0 0 44px 14px rgba(255, 122, 31, 0.25);
+  transform-origin: 50% 100%;
+  animation: flame 1.6s ease-in-out infinite;
+}
+.token i::after {
+  display: none;
+}
+@keyframes flame {
+  0%, 100% { transform: scale(1, 1) rotate(-2deg); }
+  30% { transform: scale(0.93, 1.08) rotate(2deg); }
+  60% { transform: scale(1.04, 0.95) rotate(-1deg); }
+}
+
+/* Eyes watching from the dark. */
+.eyes {
+  position: absolute;
+  z-index: 1;
+  display: flex;
+  gap: 9px;
+  pointer-events: none;
+  animation: eyesblink 11s infinite;
+  opacity: 0;
+}
+.eyes i {
+  width: 9px;
+  height: 5px;
+  border-radius: 50%;
+  background: #ff4a3a;
+  box-shadow: 0 0 8px 2px rgba(255, 74, 58, 0.7);
+}
+.eyes.a { top: 8px; right: 14px; animation-delay: 2s; }
+.eyes.b { bottom: 10px; left: 10px; animation-delay: 7s; animation-duration: 15s; }
+.eyes.c { top: 46%; right: 4px; transform: scale(0.8); animation-delay: 11s; animation-duration: 19s; }
+@keyframes eyesblink {
+  0%, 8% { opacity: 0; }
+  10%, 13% { opacity: 0.95; }
+  14% { opacity: 0; }
+  16%, 18% { opacity: 0.9; }
+  20%, 100% { opacity: 0; }
+}
+
+/* One-shot full-screen reactions to events (a soft colour wash, no strobing). */
+.fx {
+  position: fixed;
+  inset: 0;
+  z-index: 15;
+  pointer-events: none;
+  opacity: 0;
+}
+.fx-ghost { animation: fxred 1.1s ease-out; }
+.fx-lose { animation: fxred 0.9s ease-out; }
+.fx-ladder { animation: fxwarm 0.9s ease-out; }
+.fx-treasure { animation: fxwarm 0.9s ease-out; }
+.fx-blocked { animation: fxcold 0.9s ease-out; }
+.fx-win { animation: fxcold 1.2s ease-out; }
+@keyframes fxred {
+  0% { opacity: 0; background: radial-gradient(ellipse at 50% 50%, transparent 20%, rgba(143, 20, 20, 0.85) 100%); }
+  25% { opacity: 1; background: radial-gradient(ellipse at 50% 50%, transparent 20%, rgba(143, 20, 20, 0.85) 100%); }
+  100% { opacity: 0; background: radial-gradient(ellipse at 50% 50%, transparent 20%, rgba(143, 20, 20, 0.85) 100%); }
+}
+@keyframes fxwarm {
+  0%, 100% { opacity: 0; }
+  30% { opacity: 1; }
+  0%, 30%, 100% { background: radial-gradient(ellipse at 50% 60%, rgba(255, 154, 60, 0.28), transparent 70%); }
+}
+@keyframes fxcold {
+  0%, 100% { opacity: 0; }
+  30% { opacity: 1; }
+  0%, 30%, 100% { background: radial-gradient(ellipse at 50% 50%, rgba(160, 220, 235, 0.25), transparent 70%); }
+}
+.shake-board {
+  animation: shake 0.5s ease-out;
+}
+@keyframes shake {
+  0%, 100% { transform: translate(0, 0); }
+  15% { transform: translate(-4px, 2px); }
+  35% { transform: translate(5px, -2px); }
+  55% { transform: translate(-3px, 1px); }
+  75% { transform: translate(2px, -1px); }
+}
+
+/* Splash card: mist and watching eyes too. */
+.splash {
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(255, 154, 60, 0.18), transparent 55%),
+    radial-gradient(ellipse at 50% 110%, rgba(143, 42, 42, 0.28), transparent 60%),
+    var(--bg);
+}
+.splash::before {
+  content: '';
+  position: absolute;
+  inset: -20%;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 40% 24% at 25% 35%, rgba(190, 200, 220, 0.1), transparent 70%),
+    radial-gradient(ellipse 46% 26% at 75% 70%, rgba(190, 200, 220, 0.09), transparent 70%);
+  animation: mist 40s linear infinite;
+}
+.splash > * {
+  position: relative;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brand h1,
+  .splash h1,
+  .panel.haunted::before,
+  .panel.haunted::after,
+  .splash::before,
+  .tile.ghost,
+  .tile.chest,
+  .token i,
+  .eyes,
+  .shake-board {
+    animation: none;
+  }
+  .eyes {
+    opacity: 0;
+  }
+  .fx {
+    display: none;
+  }
+}
+
+/* ======== v10: the board itself is haunted (pure CSS + inline SVG) ======== */
+
+.omen {
+  margin: -2px 0 10px;
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 14px;
+  color: #b59a9a;
+  text-shadow: 0 0 10px rgba(143, 42, 42, 0.6);
+  letter-spacing: 0.02em;
+}
+
+/* Coffin-wood frame, rusted nails, candles, dripping blood. */
+.coffin {
+  position: relative;
+  padding: 12px;
+  border-radius: 12px;
+  background:
+    repeating-linear-gradient(92deg, rgba(0, 0, 0, 0.22) 0 2px, transparent 2px 9px),
+    linear-gradient(160deg, #3b2619, #1d120c 60%, #2a1a10);
+  border: 2px solid #0a0605;
+  box-shadow: inset 0 0 22px rgba(0, 0, 0, 0.85), 0 6px 22px rgba(0, 0, 0, 0.7);
+}
+.coffin::before,
+.coffin::after {
+  content: '';
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #9a8f86, #3a3430);
+  box-shadow: 0 0 0 1px #0a0605;
+}
+.coffin::before { left: 4px; bottom: 4px; box-shadow: 0 0 0 1px #0a0605; }
+.coffin::after { right: 4px; bottom: 4px; }
+.coffin .board-wrap {
+  border-radius: 8px;
+  overflow: hidden;
+  background: #070509;
+  padding: 4px;
+  box-shadow: inset 0 0 0 1px #000, 0 0 0 2px #2a1a10;
+}
+
+.drip {
+  position: absolute;
+  top: 0;
+  width: 5px;
+  height: 14px;
+  z-index: 3;
+  border-radius: 0 0 5px 5px;
+  background: linear-gradient(180deg, #5c0d0d, #a01919);
+  box-shadow: 0 0 6px rgba(160, 25, 25, 0.6);
+  animation: drip 19s ease-in infinite;
+}
+.drip::after {
+  content: '';
+  position: absolute;
+  bottom: -3px;
+  left: -1px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #a01919;
+}
+.drip.d1 { left: 14%; animation-delay: 0s; }
+.drip.d2 { left: 41%; animation-delay: 6s; animation-duration: 26s; }
+.drip.d3 { left: 68%; animation-delay: 11s; animation-duration: 22s; }
+.drip.d4 { left: 88%; animation-delay: 3s; animation-duration: 31s; }
+@keyframes drip {
+  0% { height: 8px; }
+  70% { height: 34px; }
+  100% { height: 8px; }
+}
+
+.candle {
+  position: absolute;
+  top: -9px;
+  z-index: 4;
+  width: 9px;
+  height: 20px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #cfc3a5, #efe6cc 45%, #b4a888);
+  box-shadow: 0 0 22px 8px rgba(255, 154, 60, 0.16);
+}
+.candle.l { left: 3px; }
+.candle.r { right: 3px; }
+.candle i {
+  position: absolute;
+  left: 50%;
+  top: -13px;
+  width: 8px;
+  height: 14px;
+  margin-left: -4px;
+  border-radius: 50% 50% 46% 46% / 62% 62% 38% 38%;
+  background: radial-gradient(ellipse at 50% 70%, #fff3c4 0 22%, #ffc15a 50%, #ff7a1f 85%);
+  box-shadow: 0 0 14px 5px rgba(255, 154, 60, 0.55);
+  transform-origin: 50% 100%;
+  animation: flame 1.3s ease-in-out infinite;
+}
+.candle.r i { animation-delay: 0.5s; animation-duration: 1.7s; }
+
+/* Engraved floor slabs, bone hands, cobwebs. */
+.tile {
+  background:
+    radial-gradient(ellipse at 30% 25%, rgba(255, 255, 255, 0.05), transparent 60%),
+    linear-gradient(145deg, #262029, #15111a);
+  border-radius: 4px;
+  border-color: #07050a;
+  border-width: 2px;
+  overflow: hidden;
+}
+.tile .n {
+  font-family: var(--serif);
+  font-size: 10px;
+  color: #6f6577;
+  text-shadow: 0 1px 0 #000;
+  z-index: 1;
+}
+.tile svg.rune {
+  position: absolute;
+  inset: 22% 22% 16% 22%;
+  width: auto;
+  height: auto;
+  margin: 0;
+  color: rgba(143, 120, 160, 0.2);
+}
+.tile svg.web {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 48%;
+  height: 48%;
+  margin: 0;
+  transform: scaleX(-1);
+  color: rgba(225, 225, 235, 0.3);
+}
+.tile.ghost {
+  background:
+    radial-gradient(ellipse at 50% 110%, rgba(190, 20, 20, 0.55), transparent 65%),
+    linear-gradient(145deg, #3a1218, #1a070a);
+  border-color: #4a0d12;
+}
+.tile.ghost svg:not(.web):not(.rune) {
+  width: 52%;
+  height: 52%;
+  margin-top: 10%;
+  animation: reach 4.2s ease-in-out infinite;
+  transform-origin: 50% 100%;
+}
+.tile.ghost.near {
+  animation-duration: 1.2s;
+  border-color: #b3261e;
+}
+.tile.ghost.near svg:not(.web):not(.rune) {
+  animation-duration: 1.4s;
+}
+@keyframes reach {
+  0%, 100% { transform: translateY(14%) scale(0.92); }
+  50% { transform: translateY(-6%) scale(1.06) rotate(3deg); }
+}
+.tile.ladder {
+  background:
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.3) 0 2px, transparent 2px 7px),
+    linear-gradient(145deg, #3a2a18, #1d140b);
+  border-color: #3b2a14;
+}
+.tile.chest {
+  background:
+    radial-gradient(ellipse at 50% 60%, rgba(127, 209, 192, 0.28), transparent 65%),
+    linear-gradient(145deg, #12262a, #0a1517);
+  border-color: #17393a;
+}
+.tile.visited {
+  background:
+    radial-gradient(ellipse at 50% 50%, rgba(255, 154, 60, 0.2), transparent 70%),
+    linear-gradient(145deg, #34262a, #1d1519);
+  border-color: #07050a;
+}
+.tile.here {
+  border-color: var(--ember);
+}
+
+/* Lantern light: the board is dark except around you (still readable). */
+.lantern-dark {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: radial-gradient(circle at var(--tx, 6%) var(--ty, 94%), transparent 0, transparent 24%, rgba(4, 2, 8, 0.2) 60%, rgba(4, 2, 8, 0.34) 100%);
+  transition: background-position 200ms;
+}
+.token {
+  z-index: 3;
+}
+.board-wrap {
+  position: relative;
+}
+.tile::before {
+  z-index: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .drip,
+  .candle i,
+  .tile.ghost svg {
+    animation: none !important;
+  }
+}
+
+/* ======== v11: new hazards and the three ghost duels ======== */
+
+/* Brighter board: numbers and tiles must be easy to read. */
+.tile .n { color: #b3a8bd; font-size: 11px; }
+.tile .lab { color: #d8cddd; text-shadow: 0 1px 2px #000; }
+.tile { border-color: #3a2f45; }
+.tile svg.rune { color: rgba(170, 145, 190, 0.28); }
+
+.tile.snare {
+  background: radial-gradient(ellipse at 50% 50%, rgba(205, 218, 228, 0.3), transparent 72%), linear-gradient(145deg, #232a33, #12161c);
+  border-color: #6d7a87;
+}
+.tile.trap {
+  background: radial-gradient(ellipse at 50% 100%, rgba(230, 150, 60, 0.42), transparent 68%), linear-gradient(145deg, #3a2610, #1c1206);
+  border-color: #8a5a1f;
+}
+.tile.ambush {
+  background: radial-gradient(ellipse at 50% 55%, rgba(150, 100, 255, 0.5), transparent 68%), linear-gradient(145deg, #24143f, #11091f);
+  border-color: #6a45b8;
+}
+.tile.ambush:not(.used) svg { animation: reach 2.6s ease-in-out infinite; }
+.tile.ambush.used { opacity: 0.5; }
+.tile svg { position: relative; z-index: 1; }
+
+.duel {
+  text-align: center;
+  user-select: none;
+  background: radial-gradient(ellipse at 50% 0%, rgba(120, 80, 180, 0.22), transparent 60%), #130e1a;
+  box-shadow: 0 0 50px rgba(143, 42, 42, 0.35);
+}
+.duel-kicker { font-size: 12px; font-weight: 800; letter-spacing: 0.24em; color: var(--coral); }
+.duel-score { font-weight: 700; }
+.duel-emblem svg { width: 84px; height: 94px; filter: drop-shadow(0 0 14px rgba(180, 255, 235, 0.5)); animation: hover 2.4s ease-in-out infinite; }
+@keyframes hover { 50% { transform: translateY(-8px) rotate(3deg); } }
+.duel button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+
+/* 1. Graveyard Shoot */
+.graves {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  padding: 10px;
+  border-radius: 14px;
+  background: radial-gradient(circle at 80% 8%, rgba(230, 240, 255, 0.3), transparent 18%), linear-gradient(180deg, #101a2c, #0c140f);
+  cursor: crosshair;
+}
+.grave {
+  position: relative;
+  height: 86px;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-bottom: 8px solid #1d2a17;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.28);
+  cursor: crosshair;
+}
+.grave .stone {
+  position: absolute;
+  left: 22%;
+  right: 22%;
+  bottom: 0;
+  height: 52px;
+  padding-top: 12px;
+  border-radius: 24px 24px 3px 3px;
+  background: linear-gradient(160deg, #6b7076, #33373d);
+  color: #1a1c20;
+  font: 700 12px var(--serif);
+}
+.grave .spook { position: absolute; inset: 4px 0 0; display: flex; justify-content: center; animation: rise 0.18s ease-out; }
+.grave .spook svg { width: 60px; height: 70px; filter: drop-shadow(0 0 10px rgba(180, 255, 235, 0.75)); }
+@keyframes rise { from { transform: translateY(70%); opacity: 0; } }
+.grave.dead { background: rgba(255, 90, 60, 0.4); }
+.grave.dead .spook { animation: poof 0.5s ease-out forwards; }
+@keyframes poof { to { transform: scale(1.5) rotate(25deg); opacity: 0; } }
+
+/* 2. Wheel of Souls: the ghost sits at the bottom when the wheel angle is 0. */
+.wheel-stage { position: relative; width: 220px; height: 276px; margin: 0 auto; }
+.wheel {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 220px;
+  height: 220px;
+  border-radius: 50%;
+  border: 9px solid #3b2619;
+  background: repeating-conic-gradient(from 0deg, #4a1518 0 30deg, #1b1017 30deg 60deg);
+  box-shadow: 0 0 0 3px #0a0605, 0 0 26px rgba(160, 25, 25, 0.5), inset 0 0 26px #000;
+}
+.wheel::after { content: ''; position: absolute; inset: 42%; border-radius: 50%; background: #8a8f94; box-shadow: 0 0 0 4px #2a1a10; }
+.wheel-ghost { position: absolute; left: 50%; bottom: 4px; width: 52px; height: 60px; margin-left: -26px; }
+.wheel-ghost svg { width: 100%; height: 100%; filter: drop-shadow(0 0 8px rgba(180, 255, 235, 0.8)); }
+.wheel-ghost.hit svg { fill: #ff7a6a; }
+.wheel-mark { position: absolute; left: 50%; top: 224px; margin-left: -11px; border: 11px solid transparent; border-top-width: 0; border-bottom: 17px solid #ff3b30; filter: drop-shadow(0 0 6px #ff3b30); }
+.wheel .stuck { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.wheel .knife {
+  position: absolute;
+  left: 50%;
+  bottom: -30px;
+  width: 20px;
+  height: 74px;
+  margin-left: -10px;
+  transform-origin: 50% 0;
+  filter: drop-shadow(5px 4px 3px rgba(0, 0, 0, 0.75));
+  animation: stab 0.09s ease-in, quiver 0.45s 0.09s ease-out;
+}
+.wheel .knife svg { display: block; width: 100%; height: 100%; }
+/* a splash of ectoplasm where the blade went into the ghost */
+.wheel .stuck.hit::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 22px;
+  width: 34px;
+  height: 34px;
+  margin-left: -17px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 60, 40, 0.95) 0 24%, rgba(255, 60, 40, 0.45) 45%, transparent 70%);
+}
+@keyframes stab { from { transform: translateY(110px) scale(1.5); } }
+@keyframes quiver { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(9deg); } 45% { transform: rotate(-6deg); } 70% { transform: rotate(3deg); } }
+.wheel-stage.thunk { animation: shake 0.25s ease-out; }
+.wheel-stage.struck { animation: shake 0.32s ease-out; filter: drop-shadow(0 0 16px rgba(255, 60, 40, 0.85)); }
+
+/* 3. Seance Candles */
+.altar { display: flex; justify-content: space-between; gap: 6px; padding: 34px 8px 8px; border-radius: 14px; background: linear-gradient(180deg, #0a0710, #1c1016); }
+.altar.wrong { background: #3a0c10; }
+.wick { --c: #ffb347; position: relative; flex: 1; height: 126px; padding: 0; border: 0; background: transparent; }
+.wick.c0 { --c: #ff5a4a; }
+.wick.c1 { --c: #ffb347; }
+.wick.c2 { --c: #7dff9a; }
+.wick.c3 { --c: #6fd8ff; }
+.wick.c4 { --c: #c79bff; }
+.wick::before {
+  content: '';
+  position: absolute;
+  left: 22%;
+  right: 22%;
+  bottom: 22px;
+  height: 56px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #8f866f, #e8dfc4 45%, #7d745e);
+  border-top: 4px solid var(--c);
+}
+.wick i {
+  position: absolute;
+  left: 50%;
+  bottom: 80px;
+  width: 20px;
+  height: 34px;
+  margin-left: -10px;
+  border-radius: 50% 50% 46% 46% / 62% 62% 38% 38%;
+  background: var(--c);
+  opacity: 0.12;
+  transform-origin: 50% 100%;
+}
+.wick.lit i { opacity: 1; box-shadow: 0 0 26px 12px var(--c); transform: scale(1.18); }
+.wick b { position: absolute; left: 0; right: 0; bottom: 0; font-size: 13px; color: var(--muted); }
+
+@media (prefers-reduced-motion: reduce) {
+  .duel-emblem svg, .grave .spook, .wheel .knife, .wheel-stage, .tile.ambush:not(.used) svg { animation: none !important; }
+  .grave.dead .spook { animation: none; opacity: 0.2; }
+}
+.grave .spook { z-index: 1; }
+.tile.ghost svg:not(.web):not(.rune), .tile.ladder svg:not(.web), .tile.chest svg:not(.web), .tile.snare svg, .tile.trap svg, .tile.ambush svg { width: 60%; height: 60%; }
+.tile.chest svg:not(.web) { filter: drop-shadow(0 0 4px rgba(127, 209, 192, 0.9)) brightness(1.5); }
+.tile.ladder svg:not(.web) { filter: drop-shadow(0 0 3px rgba(255, 200, 120, 0.7)) brightness(1.25); }
+
+/* ======== v12: a 3D die thrown across the screen ======== */
+.dice-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 18;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 50%, rgba(0, 0, 0, 0.72), rgba(0, 0, 0, 0.25) 60%, transparent);
+}
+.dice-path, .dice-shadow, .dice-call { position: absolute; left: 50%; top: 50%; }
+.dice-path { width: 96px; height: 96px; margin: -48px 0 0 -48px; animation: toss 1.2s linear both; }
+.dice-view { width: 100%; height: 100%; perspective: 520px; }
+.cube {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  animation: tumble 1.2s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+/* the resting tilt shows three sides, so it reads as a solid die */
+@keyframes tumble {
+  from { transform: translateZ(-48px) rotateX(-24deg) rotateY(-28deg) rotateX(calc(var(--rx) - 900deg)) rotateY(calc(var(--ry) - 720deg)) rotateZ(300deg); }
+  to { transform: translateZ(-48px) rotateX(-24deg) rotateY(-28deg) rotateX(var(--rx)) rotateY(var(--ry)) rotateZ(0deg); }
+}
+/* thrown from the lower left, then three bounces */
+@keyframes toss {
+  0% { transform: translate(-46vw, 22vh) scale(1.5); animation-timing-function: ease-out; }
+  22% { transform: translate(-24vw, -150px) scale(1.35); animation-timing-function: ease-in; }
+  42% { transform: translate(-8vw, 18px) scale(1.1); animation-timing-function: ease-out; }
+  58% { transform: translate(1vw, -62px) scale(1.12); animation-timing-function: ease-in; }
+  72% { transform: translate(4vw, 18px) scale(1.02); animation-timing-function: ease-out; }
+  84% { transform: translate(2vw, -16px) scale(1.04); animation-timing-function: ease-in; }
+  100% { transform: translate(0, 0) scale(1.1); }
+}
+.face {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template: repeat(3, 1fr) / repeat(3, 1fr);
+  place-items: center;
+  padding: 11px;
+  border-radius: 14px;
+  border: 2px solid #8c7d62;
+  background: radial-gradient(circle at 30% 25%, #fbf4e2, #d9c9a6 70%, #b8a581);
+  box-shadow: inset 0 0 14px rgba(80, 50, 20, 0.45);
+  backface-visibility: hidden;
+}
+.face .pip { width: 17px; height: 17px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #7a1414, #1c0404 75%); box-shadow: inset 0 2px 3px #000; }
+.f1 { transform: translateZ(48px); }
+.f6 { transform: rotateY(180deg) translateZ(48px); }
+.f3 { transform: rotateY(90deg) translateZ(48px); }
+.f4 { transform: rotateY(-90deg) translateZ(48px); }
+.f2 { transform: rotateX(90deg) translateZ(48px); }
+.f5 { transform: rotateX(-90deg) translateZ(48px); }
+.dice-shadow {
+  width: 110px;
+  height: 22px;
+  margin: 60px 0 0 -55px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(0, 0, 0, 0.85), transparent 70%);
+  animation: landshadow 1.2s ease-out both;
+}
+@keyframes landshadow { from { transform: translateX(-40vw) scale(0.3); opacity: 0; } 42%, 72% { opacity: 1; } to { transform: none; } }
+.dice-call {
+  transform: translateX(-50%);
+  margin-top: 98px;
+  white-space: nowrap;
+  font: 800 44px var(--serif);
+  color: var(--amber);
+  text-shadow: 0 0 18px rgba(255, 122, 31, 0.9), 0 2px 4px #000;
+  animation: call 0.3s 1.2s ease-out both;
+}
+@keyframes call { from { opacity: 0; transform: translateX(-50%) scale(2.2); } }
+
+/* ======== v13: Test Lab (local preview only) ======== */
+.lab-duel { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.lab-duel small { font-weight: 400; color: var(--muted); }
+.lab-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.lab-notes { width: 100%; padding: 10px; border-radius: 10px; border: 1px solid var(--line-2); background: var(--panel-2); color: var(--text); font: inherit; resize: vertical; }
+
+/* ======== v15: hazard duels ======== */
+/* 4. Grave Grip */
+.grip { display: flex; flex-direction: column; gap: 10px; }
+.grip-hand { height: 130px; overflow: hidden; border-radius: 14px; border-bottom: 14px solid #1d2a17; background: radial-gradient(ellipse at 50% 100%, rgba(190, 20, 20, 0.55), #14080c 70%); display: flex; justify-content: center; }
+.grip-hand > div { transition: transform 120ms; }
+.grip-hand svg { width: 120px; height: 130px; }
+.grip-hand .jerk { display: block; animation: jerk 0.18s ease-out; }
+@keyframes jerk { 30% { transform: rotate(-12deg) translateY(-8px); } 70% { transform: rotate(8deg); } }
+.grip-bar { height: 12px; border-radius: 6px; background: var(--panel-2); overflow: hidden; }
+.grip-bar i { display: block; height: 100%; background: var(--teal); }
+.pull { min-height: 84px; font-size: 22px; font-weight: 800; }
+.pull.next { background: var(--amber); border-color: var(--amber); color: var(--amber-ink); }
+.pull.next:hover:not(:disabled) { background: var(--amber); }
+/* 5. Cut the Web */
+.silk {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-auto-rows: 82px;
+  place-items: center;
+  border-radius: 14px;
+  background:
+    repeating-radial-gradient(circle at 50% 50%, transparent 0 24px, rgba(215, 225, 235, 0.22) 24px 25px),
+    repeating-conic-gradient(from 0deg, rgba(215, 225, 235, 0.25) 0 0.5deg, transparent 0.5deg 30deg),
+    #10141a;
+}
+.silk.torn { animation: shake 0.3s ease-out; box-shadow: inset 0 0 28px rgba(255, 60, 40, 0.65); }
+.knot { width: 60px; height: 60px; padding: 0; border-radius: 50%; border: 3px solid #cfd9e0; background: radial-gradient(circle at 35% 30%, #56626e, #1c232b); font: 800 24px var(--serif); box-shadow: 0 0 14px rgba(210, 225, 240, 0.45); }
+.knot.cut { opacity: 0.35; border-style: dashed; }
+/* 6. Skull Shuffle */
+.crypt { position: relative; height: 150px; border-radius: 14px; background: radial-gradient(ellipse at 50% 100%, rgba(230, 150, 60, 0.35), #150d08 70%); }
+.skull { position: absolute; top: 12px; width: 33.333%; height: 126px; padding: 0; border: 0; background: transparent; transition: left 0.36s ease-in-out, transform 0.2s; }
+.skull svg { display: block; margin: 0 auto; width: 70px; height: 76px; }
+.skull .key { display: block; opacity: 0; transition: opacity 0.2s; }
+.skull .key svg { width: 54px; height: 22px; margin-top: 8px; filter: drop-shadow(0 0 8px #ffc94a); }
+.skull.open { transform: translateY(-8px); }
+.skull.open .key { opacity: 1; }
+.skull.picked { border-radius: 12px; box-shadow: 0 0 0 3px var(--amber); }
+@media (prefers-reduced-motion: reduce) {
+  .grip-hand .jerk, .silk.torn { animation: none; }
+}
+
+/* ======== v16: losing means being eaten ======== */
+.hall { position: relative; }
+.devour {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  overflow: hidden;
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding-bottom: 8px;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 45%, rgba(40, 0, 6, 0.45), rgba(90, 0, 10, 0.88) 100%);
+  animation: bite-flash 2.8s ease-out both;
+}
+@keyframes bite-flash {
+  0% { opacity: 0; }
+  8%, 100% { opacity: 1; }
+  22%, 37% { filter: brightness(1); }
+  24%, 39% { filter: brightness(1.5) saturate(1.6); }
+}
+.maw { position: absolute; inset: 2% 0 18%; display: flex; justify-content: center; animation: lunge 0.62s cubic-bezier(0.5, 0, 0.9, 0.6) both, gnaw 0.45s 0.62s ease-in-out 5; }
+.maw svg { height: 100%; max-width: 100%; filter: drop-shadow(0 0 22px rgba(160, 255, 225, 0.5)); }
+@keyframes lunge { from { transform: scale(0.08) translateY(-60%); opacity: 0; } 40% { opacity: 1; } to { transform: scale(1.12); } }
+@keyframes gnaw { 0%, 100% { transform: scale(1.12); } 35% { transform: scale(1.26) rotate(-4deg); } 70% { transform: scale(1.08) rotate(3deg); } }
+.maw .jaw.up { animation: chomp-up 0.43s 0.4s ease-in-out 4 alternate both; }
+.maw .jaw.down { animation: chomp-down 0.43s 0.4s ease-in-out 4 alternate both; }
+@keyframes chomp-up { from { transform: translateY(-20px); } to { transform: translateY(13px); } }
+@keyframes chomp-down { from { transform: translateY(22px); } to { transform: translateY(-11px); } }
+.maw .prey { animation: swallowed 0.5s 1.05s ease-in both; transform-origin: 100px 158px; }
+@keyframes swallowed { to { transform: scale(0.05) rotate(200deg); opacity: 0; } }
+.devour-title { position: relative; font: 800 22px var(--serif); letter-spacing: 0.08em; color: #ff6a55; text-shadow: 0 0 14px #000, 0 2px 3px #000; text-align: center; }
+.devour-tile { position: relative; padding: 3px 14px; border-radius: 999px; background: rgba(0, 0, 0, 0.75); font-weight: 800; font-size: 17px; }
+/* On narrow screens the hallway sits below the board, so the bite takes the whole screen. */
+@media (max-width: 899px) {
+  .devour { position: fixed; z-index: 17; border-radius: 0; padding-bottom: 14vh; }
+  .maw { inset: 16vh 0 26vh; }
+}
+.lab-devour .devour { position: fixed; z-index: 30; }
+.devour-title { padding: 2px 14px; margin-bottom: 4px; border-radius: 8px; background: rgba(0, 0, 0, 0.72); }
+
+/* ======== v17: a ghost shoves you up the ladder or back down ======== */
+.coffin .board-wrap.pushing { overflow: visible; }
+.token { transition: left 130ms ease-out, top 130ms ease-out; }
+.token.pushed { transition: left 1.2s cubic-bezier(0.45, 0, 0.3, 1), top 1.2s cubic-bezier(0.45, 0, 0.3, 1); z-index: 5; }
+.shover {
+  position: absolute;
+  z-index: 6;
+  width: 12.5%;
+  height: 12.5%;
+  pointer-events: none;
+  transition: left 1.2s cubic-bezier(0.45, 0, 0.3, 1), top 1.2s cubic-bezier(0.45, 0, 0.3, 1);
+}
+.shover > span { display: block; width: 100%; height: 100%; animation: arrive 0.35s ease-out both, heave 0.4s 0.35s ease-in-out infinite; }
+.shover svg { display: block; width: 165%; height: 165%; margin: -32.5%; transform: rotate(var(--turn)); filter: drop-shadow(0 0 9px rgba(150, 255, 220, 0.9)); }
+.shover.down svg { filter: drop-shadow(0 0 9px rgba(255, 60, 40, 0.95)); }
+@keyframes arrive { from { transform: scale(2.4); opacity: 0; } }
+@keyframes heave { 50% { transform: scale(1.18); } }
+.climb { position: absolute; inset: 0; z-index: 4; width: 100%; height: 100%; overflow: visible; pointer-events: none; filter: drop-shadow(0 0 5px #ff9a3c); animation: ladderin 0.45s ease-out both; }
+.climb path { fill: none; stroke: #ffd98f; stroke-width: 0.11; stroke-linecap: round; }
+@keyframes ladderin { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .token, .token.pushed { transition: none; }
+}
+
+/* ======== v21: friends mode colours, the ghost of the day ======== */
+/* Each seat has a fixed colour. It is always paired with a number or a label, never colour alone. */
+.seat-0 { --seat: #7fd1c0; }
+.seat-1 { --seat: #e87d72; }
+.seat-2 { --seat: #b89cff; }
+.seat-3 { --seat: #8ec5ff; }
+.seat-4 { --seat: #d8f08a; }
+
+.field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--muted); }
+.counts { display: flex; gap: 8px; }
+.counts .btn { flex: 1; min-height: 44px; font-size: 18px; }
+.seats { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.seats li { display: flex; align-items: center; gap: 10px; }
+.swatch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--seat, var(--amber));
+  color: var(--amber-ink);
+  font-size: 12px;
+  font-weight: 800;
+  flex: none;
+  vertical-align: middle;
+}
+
+.note.community { margin: 0; text-align: center; }
+.ghostline { margin: 8px 0 0; text-align: center; }
+
+.partybar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 10px;
+  border: 1px solid var(--line-2);
+  border-radius: 12px;
+  background: var(--panel);
+}
+.partybar .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip.now { outline: 2px solid var(--amber); outline-offset: 1px; font-weight: 700; }
+.chip[class*='seat-'] { border-left: 5px solid var(--seat); }
+.chip .swatch { width: 18px; height: 18px; font-size: 11px; margin-right: 2px; }
+
+/* tokens: the player whose turn it is keeps the main token but takes their colour */
+.token.mine i { background: var(--seat); box-shadow: 0 0 18px 4px color-mix(in srgb, var(--seat) 55%, transparent); color: var(--amber-ink); font-size: 12px; font-weight: 800; }
+.token.mine i::after { content: none; }
+.token.other i {
+  width: 46%;
+  height: 46%;
+  background: var(--seat);
+  color: var(--amber-ink);
+  font-size: 11px;
+  font-weight: 800;
+  box-shadow: 0 0 10px 2px rgba(0, 0, 0, 0.5);
+}
+.token.other i::after { content: none; }
+.token.spirit i {
+  width: 50%;
+  height: 50%;
+  background: rgba(232, 225, 204, 0.55);
+  box-shadow: 0 0 16px 6px rgba(200, 220, 255, 0.4);
+  animation: spirit-flicker 2.4s ease-in-out infinite;
+}
+.token.spirit i::after { content: none; }
+@keyframes spirit-flicker { 0%, 100% { opacity: 0.85; } 45% { opacity: 0.45; } 60% { opacity: 0.8; } }
+@media (prefers-reduced-motion: reduce) { .token.spirit i { animation: none; } }
+
+/* the die takes the colour of the player whose turn it is */
+.die.tinted { background: var(--seat); }
+.dice-stage.tinted .face {
+  background: var(--seat);
+  background: radial-gradient(circle at 30% 25%, color-mix(in srgb, var(--seat) 45%, white), var(--seat) 70%, color-mix(in srgb, var(--seat) 65%, black));
+  border-color: color-mix(in srgb, var(--seat) 55%, black);
+}
+
+/* ======== v23: the escape party ======== */
+.cheer { position: fixed; inset: 0; z-index: 26; pointer-events: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; background: radial-gradient(ellipse at 50% 55%, rgba(8, 4, 20, 0.55), rgba(8, 4, 20, 0.12) 70%); animation: cheer-in 0.35s ease-out both; }
+.cheer-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.cheer-ghost { position: relative; width: min(44vw, 190px); height: auto; filter: drop-shadow(0 0 18px color-mix(in srgb, var(--seat, #ffb347) 70%, transparent)); animation: cheer-hop 0.62s ease-in-out infinite; transform-origin: 50% 100%; }
+.cheer-ghost .body { animation: cheer-sway 1.24s ease-in-out infinite; transform-origin: 70px 120px; }
+.cheer-ghost .arm { transform-box: fill-box; animation: cheer-wave 0.62s ease-in-out infinite; }
+.cheer-ghost .arm.l { transform-origin: 100% 100%; }
+.cheer-ghost .arm.r { transform-origin: 0 100%; animation-direction: reverse; }
+.cheer-title { position: relative; padding: 4px 18px; border-radius: 10px; background: rgba(0, 0, 0, 0.72); font: 800 26px var(--serif); letter-spacing: 0.08em; text-align: center; color: var(--seat, #ffb347); text-shadow: 0 0 16px color-mix(in srgb, var(--seat, #ffb347) 60%, transparent), 0 2px 3px #000; animation: cheer-pop 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
+.cheer.still, .cheer.still * { animation: none !important; }
+@keyframes cheer-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes cheer-hop { 0%, 100% { transform: translateY(0) scale(1, 0.96); } 50% { transform: translateY(-22px) scale(0.98, 1.04); } }
+@keyframes cheer-sway { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } }
+@keyframes cheer-wave { 0%, 100% { transform: rotate(-14deg); } 50% { transform: rotate(14deg); } }
+@keyframes cheer-pop { from { transform: scale(0.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .cheer, .cheer * { animation: none !important; } }
+
+/* ======== v24: the ghost that nags an idle player (in the hallway view) ======== */
+.idle-ghost { position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 10px; pointer-events: none; background: radial-gradient(ellipse at 50% 55%, rgba(6, 12, 14, 0.35), rgba(6, 12, 14, 0.7)); animation: idle-in 0.5s ease-out both; }
+.idle-ghost-art { width: min(46%, 210px); max-height: 70%; height: auto; flex: none; filter: drop-shadow(0 0 22px color-mix(in srgb, var(--seat, #8fe3d0) 65%, transparent)); animation: idle-float 1.9s ease-in-out infinite; }
+.idle-ghost .arm { transform-box: fill-box; transform-origin: 0 100%; animation: idle-wave 0.7s ease-in-out infinite; }
+.idle-ghost .arm.l { transform-origin: 100% 100%; animation-direction: reverse; }
+.idle-ghost .mouth { transform-box: fill-box; transform-origin: 50% 50%; animation: idle-talk 0.5s ease-in-out infinite; }
+.idle-bubble { position: relative; order: -1; padding: 10px 16px; border-radius: 16px; background: rgba(10, 8, 20, 0.94); border: 1px solid var(--seat, #8fe3d0); font: 700 17px var(--serif); line-height: 1.3; text-align: center; color: #f4efdc; max-width: min(88%, 300px); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55); }
+@keyframes idle-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes idle-float { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-14px) rotate(2deg); } }
+@keyframes idle-wave { 0%, 100% { transform: rotate(-12deg); } 50% { transform: rotate(16deg); } }
+@keyframes idle-talk { 0%, 100% { transform: scaleY(0.55); } 50% { transform: scaleY(1.2); } }
+/* On narrow screens the hallway sits below the board, so the ghost takes the screen, like the bite does. */
+@media (max-width: 899px) {
+  .idle-ghost { position: fixed; z-index: 16; padding-bottom: 12vh; background: radial-gradient(ellipse at 50% 55%, rgba(6, 12, 14, 0.3), rgba(6, 12, 14, 0.62)); }
+}
+.idle-ghost.lab { position: fixed; z-index: 30; }
+@media (prefers-reduced-motion: reduce) { .idle-ghost, .idle-ghost * { animation: none !important; } }
+
+/* ======== v29: the opening (about 6.7 s) ======== */
+.intro { position: fixed; inset: 0; z-index: 40; background: #04020d; overflow: hidden; cursor: pointer; animation: intro-out 0.7s 7.9s both; }
+.intro-scene { position: absolute; inset: 0; width: 100%; height: 100%; }
+.intro-skip { position: absolute; top: 14px; right: 16px; font: 700 12px var(--sans, system-ui); letter-spacing: 0.1em; text-transform: uppercase; color: #cbbfe8; opacity: 0.7; padding: 6px 10px; border: 1px solid rgba(203, 191, 232, 0.4); border-radius: 999px; background: rgba(0, 0, 0, 0.35); }
+.intro-title { position: absolute; left: 0; right: 0; top: 7%; text-align: center; animation: intro-title 0.9s 4.8s both; pointer-events: none; }
+.intro-title small { display: block; font: 700 13px var(--sans, system-ui); letter-spacing: 0.5em; color: #bff5e6; margin-bottom: 2px; }
+.intro-title b { font: 800 clamp(30px, 9vw, 52px) var(--serif); color: #f4efdc; text-shadow: 0 0 22px rgba(255, 190, 90, 0.7), 0 3px 4px #000; }
+.intro-floor { position: absolute; left: 0; right: 0; bottom: 3%; height: 30%; perspective: 520px; pointer-events: none; }
+.intro-board { position: absolute; left: 33%; width: 63%; height: 100%; transform-origin: 0 50%; border: 3px solid #6b4a2a; border-radius: 6px; box-shadow: 0 0 40px rgba(143, 227, 208, 0.25); background-color: #1a1230; background-image: linear-gradient(rgba(143, 227, 208, 0.32) 1px, transparent 1px), linear-gradient(90deg, rgba(143, 227, 208, 0.32) 1px, transparent 1px); background-size: 12.5% 12.5%; animation: intro-unroll 0.85s 4.9s cubic-bezier(0.2, 0.7, 0.3, 1) both; }
+.intro-roll { position: absolute; top: 0; width: 14px; height: 100%; border-radius: 7px; background: linear-gradient(90deg, #8a6a36, #e9d6a0 45%, #8a6a36); transform: rotateX(58deg); animation: intro-roll 0.85s 4.9s cubic-bezier(0.2, 0.7, 0.3, 1) both; }
+.in-stars circle { animation: in-twinkle 2.4s ease-in-out infinite; }
+.in-windows > * { animation: in-flicker 2.6s ease-in-out infinite; }
+.in-fog { animation: in-fog 7s ease-in-out infinite alternate; }
+.in-fog.f2 { animation-duration: 9s; animation-direction: alternate-reverse; }
+.in-bat { animation: in-bat 3.4s linear both; }
+.in-bat path { transform-box: fill-box; transform-origin: 50% 100%; animation: in-flap 0.16s ease-in-out infinite alternate; }
+.in-door { transform-origin: 318px 470px; animation: in-door 0.9s 3.2s ease-in-out both; }
+.in-doorglow, .in-beam { opacity: 0; animation: in-glow 0.7s 3.2s ease-out both; }
+.ig { opacity: 0; }
+.ig-bob { animation: ig-bob 1.1s ease-in-out infinite alternate; }
+.ig-red { animation: ig-red 6.6s ease-in-out both; }
+.ig-blue { animation: ig-blue 6.6s ease-in-out both; }
+.ig-yellow { animation: ig-yellow 6.6s ease-in-out both; }
+.ig-white { animation: ig-white 6.6s ease-in-out both; }
+@keyframes intro-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes intro-title { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes intro-unroll { from { transform: rotateX(58deg) scaleX(0); } to { transform: rotateX(58deg) scaleX(1); } }
+@keyframes intro-roll { from { left: 33%; opacity: 0; } 2% { opacity: 1; } 92% { opacity: 1; } to { left: 95%; opacity: 0; } }
+@keyframes in-twinkle { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
+@keyframes in-flicker { 0%, 100% { opacity: 0.8; } 45% { opacity: 1; } 55% { opacity: 0.65; } 70% { opacity: 1; } }
+@keyframes in-fog { from { transform: translateX(-40px); } to { transform: translateX(40px); } }
+@keyframes in-bat { from { transform: translate(-320px, 190px); } 50% { transform: translate(200px, 80px); } to { transform: translate(720px, 130px); } }
+@keyframes in-flap { from { transform: scaleY(1); } to { transform: scaleY(0.4); } }
+@keyframes in-door { from { transform: scaleX(1); } to { transform: scaleX(0.1); } }
+@keyframes in-glow { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ig-bob { from { transform: translateY(0) rotate(-3deg); } to { transform: translateY(-7px) rotate(3deg); } }
+@keyframes ig-red {
+  0%, 15% { transform: translate(-250px, 448px) scale(0.8); opacity: 0; }
+  18% { opacity: 1; }
+  51.5%, 57% { transform: translate(226px, 448px) scale(0.8); opacity: 1; }
+  63%, 100% { transform: translate(270px, 452px) scale(0.3); opacity: 0; }
+}
+@keyframes ig-blue {
+  0%, 21% { transform: translate(-250px, 448px) scale(0.8); opacity: 0; }
+  24% { opacity: 1; }
+  54.5%, 62% { transform: translate(176px, 448px) scale(0.8); opacity: 1; }
+  67.5%, 100% { transform: translate(270px, 452px) scale(0.3); opacity: 0; }
+}
+@keyframes ig-yellow {
+  0%, 27% { transform: translate(-250px, 448px) scale(0.8); opacity: 0; }
+  30% { opacity: 1; }
+  57.6%, 66% { transform: translate(126px, 448px) scale(0.8); opacity: 1; }
+  72%, 100% { transform: translate(270px, 452px) scale(0.3); opacity: 0; }
+}
+@keyframes ig-white {
+  0%, 33% { transform: translate(-250px, 448px) scale(0.8); opacity: 0; }
+  36% { opacity: 1; }
+  60.6%, 71% { transform: translate(76px, 448px) scale(0.8); opacity: 1; }
+  79%, 100% { transform: translate(112px, 600px) scale(1.25); opacity: 1; }
+}
+
+/* v30: scarier, and fits wide screens */
+.intro::after { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: radial-gradient(ellipse at 50% 58%, transparent 38%, rgba(0, 0, 0, 0.78) 100%); }
+.intro-title, .intro-floor, .intro-skip, .intro-flash { z-index: 2; }
+.intro-flash { position: absolute; inset: 0; pointer-events: none; background: #cfe0ff; opacity: 0; animation: intro-flash 0.7s 2.8s both; }
+.intro.wide .intro-floor { left: 50%; right: auto; width: min(100%, calc(100vh * 0.625)); transform: translateX(-50%); }
+.in-cloud { animation: in-cloud 9s linear infinite alternate; }
+.in-cloud.c2 { animation-duration: 12s; animation-direction: alternate-reverse; }
+.in-bat.b3 { animation-duration: 4.4s; }
+.in-eyes { opacity: 0; animation: in-eyes 0.5s 3s both, in-blink 3.4s 3.5s infinite; }
+@keyframes intro-flash { 0% { opacity: 0; } 8% { opacity: 0.9; } 22% { opacity: 0.05; } 34% { opacity: 0.7; } 100% { opacity: 0; } }
+@keyframes in-cloud { from { transform: translateX(-160px); } to { transform: translateX(160px); } }
+@keyframes in-eyes { from { opacity: 0; } to { opacity: 1; } }
+@keyframes in-blink { 0%, 92%, 100% { opacity: 1; } 95% { opacity: 0.1; } }
+
+/* v32: the unrolled board is the real board; a tap-to-enter gate when sound is blocked */
+.intro-board { padding: 3px; background-image: none; }
+.intro-board .board { gap: 1.5px; height: 100%; }
+.intro-board .tile { border-radius: 3px; min-height: 0; }
+.intro-board .tile svg { width: 70%; height: 70%; }
+.intro.gate { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; animation: none; background: radial-gradient(ellipse at 50% 40%, #1a0f34, #04020d 70%); }
+.intro.gate::after { display: none; }
+.intro-title.shown { position: static; animation: none; }
+.gate-tap { margin: 0; padding: 12px 26px; border-radius: 999px; border: 1px solid #bff5e6; color: #bff5e6; font: 800 16px var(--sans, system-ui); letter-spacing: 0.18em; text-transform: uppercase; animation: gate-pulse 1.6s ease-in-out infinite; }
+.gate-note { font: 600 12px var(--sans, system-ui); color: #8e86a8; letter-spacing: 0.1em; }
+@keyframes gate-pulse { 0%, 100% { opacity: 0.55; transform: scale(1); } 50% { opacity: 1; transform: scale(1.04); } }
+
+/* v33: the white ghost throws a die onto the unrolled board, then the game starts */
+.intro-die { position: absolute; width: 38px; height: 38px; margin: -19px 0 0 -19px; opacity: 0; animation: die-fly 1.25s 5.6s both; pointer-events: none; }
+.intro-die .cube { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; animation: die-spin 1.15s 5.6s cubic-bezier(0.2, 0.6, 0.3, 1) both; }
+.intro-die .face { position: absolute; inset: 0; display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); padding: 5px; border-radius: 7px; background: linear-gradient(135deg, #f6f0d8, #d9cfa8); border: 1px solid #9b8d62; backface-visibility: hidden; box-shadow: inset 0 0 6px rgba(120, 100, 50, 0.45); }
+.intro-die .face .p { width: 6px; height: 6px; margin: auto; border-radius: 50%; }
+.intro-die .face .p.on { background: #1a0f14; box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.2); }
+.intro-die .f1 { transform: translateZ(19px); }
+.intro-die .f6 { transform: rotateY(180deg) translateZ(19px); }
+.intro-die .f3 { transform: rotateY(90deg) translateZ(19px); }
+.intro-die .f4 { transform: rotateY(-90deg) translateZ(19px); }
+.intro-die .f2 { transform: rotateX(90deg) translateZ(19px); }
+.intro-die .f5 { transform: rotateX(-90deg) translateZ(19px); }
+.intro-burst { position: absolute; left: 64.5%; top: 50%; width: 90px; height: 90px; margin: -45px 0 0 -45px; border-radius: 50%; background: radial-gradient(circle, rgba(255, 217, 130, 0.9), rgba(255, 170, 60, 0.35) 45%, transparent 70%); opacity: 0; animation: die-burst 0.8s 6.7s ease-out both; pointer-events: none; }
+.ig-toss { animation: ig-toss 0.55s 5.45s ease-in-out both; }
+@keyframes ig-toss { 0% { transform: rotate(0); } 35% { transform: rotate(-16deg); } 65% { transform: rotate(11deg); } 100% { transform: rotate(0); } }
+@keyframes die-spin { from { transform: rotateX(0) rotateY(0); } to { transform: rotateX(1080deg) rotateY(900deg); } }
+@keyframes die-fly {
+  0% { left: 16%; top: 58%; opacity: 0; transform: scale(0.7); animation-timing-function: ease-out; }
+  2% { opacity: 1; }
+  30% { left: 42%; top: -70%; opacity: 1; transform: scale(1.15); animation-timing-function: ease-in; }
+  52% { left: 58%; top: 52%; opacity: 1; transform: scale(1); animation-timing-function: ease-out; }
+  66% { left: 61%; top: 28%; opacity: 1; animation-timing-function: ease-in; }
+  80% { left: 63%; top: 52%; opacity: 1; animation-timing-function: ease-out; }
+  90% { left: 64.2%; top: 42%; opacity: 1; animation-timing-function: ease-in; }
+  100% { left: 64.5%; top: 50%; opacity: 1; transform: scale(1); }
+}
+@keyframes die-burst { from { opacity: 0.95; transform: scale(0.2); } to { opacity: 0; transform: scale(2.4); } }
+
+/* ---------- phone layout: 3D view above the board, roll panel stuck to the bottom ---------- */
+@media (max-width: 899px) {
+  .stage {
+    display: flex;
+    flex-direction: column;
+  }
+  .stage > div.controls {
+    display: contents;
+  }
+  .stage .hall {
+    order: 0;
+  }
+  .stage .hall .house {
+    height: 170px;
+  }
+  .stage > section.haunted {
+    order: 1;
+  }
+  .stage .panel.controls {
+    order: 2;
+    position: sticky;
+    bottom: 0;
+    z-index: 6;
+    background: rgba(14, 10, 22, 0.97);
+    box-shadow: 0 -8px 18px rgba(0, 0, 0, 0.55);
+    padding: 8px 12px;
+    gap: 6px;
+  }
+  .stage .panel.controls .log {
+    display: none;
+  }
+  .stage .panel.controls .stats {
+    gap: 6px;
+  }
+  .stage .panel.controls .stat {
+    padding: 3px 6px;
+    min-height: 0;
+  }
+}

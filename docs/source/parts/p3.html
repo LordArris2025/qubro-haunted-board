@@ -1,0 +1,139 @@
+<h1>5. Domain logic</h1>
+<h2>5.1 Daily board generation (<code>dailyGenerator.ts</code>)</h2>
+<p><code>generateBoard(date)</code> is a pure function of the UTC date string. The seed is <code>hashString("qubro-haunted-house:" + date)</code> (FNV-1a). The salt keeps the project's original id on purpose and must never change, or every board would change. A Mulberry32 PRNG supplies all randomness, so the same date gives the same board on any machine, in the browser or on the server.</p>
+<table>
+<tr><th>Element</th><th>Value</th><th>Rule</th></tr>
+<tr><td>Board</td><td>64 tiles, 8x8, snaking from bottom-left</td><td><code>BOARD_SIZE = 64</code></td></tr>
+<tr><td>Ladders</td><td>6</td><td>Rise 8 to 20 tiles; never land on 64</td></tr>
+<tr><td>Ghost hands</td><td>8 to 9</td><td>Fall 8 to 22 tiles</td></tr>
+<tr><td>Chests</td><td>5</td><td>Optional duel, one offer per chest per run</td></tr>
+<tr><td>Cobwebs</td><td>4</td><td>Lose the duel: next roll halved, rounded up</td></tr>
+<tr><td>Bone traps</td><td>3</td><td>Lose the duel: fall back 4 tiles</td></tr>
+<tr><td>Ambushes</td><td>3</td><td>Duel cannot be skipped; lose: back 6 tiles</td></tr>
+<tr><td>Dice</td><td>400 values, 1 to 6</td><td>Own PRNG stream (<code>seed ^ 0xd1ce5eed</code>); roll number N uses <code>dice[N-1]</code></td></tr>
+<tr><td>Duel seeds</td><td>16</td><td>Own PRNG stream (<code>seed ^ 0x0ddba11</code>); duel number N uses <code>seeds[N mod 16]</code></td></tr>
+<tr><td>Theme</td><td>Stair Shadows, Attic Haunt or Cellar Claws</td><td>Chosen from <code>seed ^ 0x7e3a11</code>; affects the 3D hallway look only</td></tr>
+</table>
+<h3>Acceptance test for a candidate layout</h3>
+<ol>
+<li>Build a candidate with an attempt-specific PRNG (<code>seed + attempt * 0x9e3779b1</code>).</li>
+<li>Breadth-first search over all die results proves tile 64 is reachable; minimum rolls (with perfect dice) must be 4 to 14.</li>
+<li>Simulate "par": always roll, skip every chest, hold no charm, every hazard hits, ambushes won. Par with the day's real dice must be 11 to 36.</li>
+<li>Up to 1,000 attempts; otherwise the function throws. A test checks 3,650 consecutive days.</li>
+</ol>
+<p><b>Day number:</b> <code>dayNumberOf(date)</code> counts days since <code>FIRST_DAY</code> (currently <code>2026-11-23</code>, so a post made on 3 December shows #11). The post title is <code>Qubro Haunted Board #N (YYYY-MM-DD)</code>.</p>
+<h2>5.2 Rule engine (<code>game.ts</code>)</h2>
+<h3>State</h3>
+<table>
+<tr><th>Field</th><th>Meaning</th></tr>
+<tr><td><code>pos</code>, <code>rolls</code></td><td>Current tile; rolls used (also the index of the next die)</td></tr>
+<tr><td><code>charms</code></td><td>Ghost-proof charms held, maximum 2 (<code>MAX_CHARMS</code>)</td></tr>
+<tr><td><code>phase</code></td><td><code>roll</code>, <code>ghost</code>, <code>treasure</code>, <code>duel</code>, <code>done</code></td></tr>
+<tr><td><code>pending</code></td><td>Open decision: tile, destination, source (chest, ambush, ghost, web, trap)</td></tr>
+<tr><td><code>treasuresUsed</code>, <code>ambushesUsed</code></td><td>Resolved chest and ambush tiles (one fight each per run)</td></tr>
+<tr><td><code>webbed</code></td><td>Next roll is halved</td></tr>
+<tr><td><code>duelsPlayed</code>, <code>duelsWon</code>, <code>guardDuels</code></td><td>Counters; <code>guardDuels</code> decides which of the three guard duels comes next</td></tr>
+<tr><td><code>skipped</code>, <code>grabs</code>, <code>charmsUsed</code></td><td>Statistics</td></tr>
+</table>
+<h3>Actions</h3>
+<table>
+<tr><th>Action</th><th>Allowed in</th><th>Effect</th></tr>
+<tr><td><code>{k:'roll'}</code></td><td>roll</td><td>Takes <code>dice[rolls]</code> (halved and rounded up if webbed), moves, resolves the landing</td></tr>
+<tr><td><code>{k:'ghost', useCharm}</code></td><td>ghost</td><td>Charm: block the hand, no duel. Otherwise start Grave Grip</td></tr>
+<tr><td><code>{k:'treasure', accept}</code></td><td>treasure</td><td>Accept: phase duel. Skip: chest marked used, counted</td></tr>
+<tr><td><code>{k:'duel', moves, reward}</code></td><td>duel</td><td>Judges the moves; applies reward or penalty</td></tr>
+</table>
+<p><code>applyAction(board, state, action)</code> is pure: it copies the state, returns the new state and a list of events (<code>roll</code>, <code>ladder</code>, <code>ghostGrab</code>, <code>duelWin</code>, <code>finish</code>, ...). The client animates from the events. Any action that does not fit the phase throws <code>IllegalActionError</code>.</p>
+<h3>Outcomes of a duel</h3>
+<table>
+<tr><th>Source</th><th>Win</th><th>Lose</th></tr>
+<tr><td>Chest</td><td>Choose a charm (max 2) or 2 free steps (the steps may land on a ladder or hazard, but never open a chest or ambush)</td><td>Back 2 tiles, no tile effect</td></tr>
+<tr><td>Ambush</td><td>Stay put, no prize</td><td>Back 6 tiles</td></tr>
+<tr><td>Ghost hand</td><td>Stay on the tile</td><td>Dragged to the hand's destination; counts as a grab</td></tr>
+<tr><td>Cobweb</td><td>Escape</td><td>Next roll halved</td></tr>
+<tr><td>Bone trap</td><td>Escape</td><td>Fall back 4 tiles</td></tr>
+</table>
+<h3>Replay and helpers</h3>
+<ul>
+<li><code>replayRun(board, actions)</code> applies every action from the initial state and returns either the final state and stats or the failing index and error. It rejects lists over <code>MAX_ACTIONS = 1200</code> and any action after <code>done</code>.</li>
+<li><code>startsWith(longer, shorter)</code> compares two action lists item by item (used for "continues the saved run").</li>
+<li><code>FORFEIT_ACTION</code> is a duel action with no moves, which every duel judges as a loss.</li>
+<li><code>turnPath(board, actions)</code> returns the tile after each roll; this is the only run data shown as the ghost.</li>
+<li><code>leaderboardScore(stats)</code> and <code>shareText(board, stats)</code> (section 5.5).</li>
+</ul>
+<h2>5.3 The six duels (<code>duel.ts</code>)</h2>
+<p>Which duel a fight uses: ghost hand = Grave Grip, cobweb = Cut the Web, bone trap = Skull Shuffle; chests and ambushes cycle through the three guard duels by <code>(boardSeed + guardDuels) mod 3</code>. Every pattern is generated from the day's duel seed, so all players face the same pattern. A move is <code>{t, at?}</code>: <code>t</code> milliseconds since the duel began, <code>at</code> the place tapped.</p>
+<table>
+<tr><th>Duel</th><th>Used for</th><th>Win condition</th><th>Limit</th><th>Judging details</th></tr>
+<tr><td>Graveyard Shoot</td><td>Chest, ambush</td><td>Banish 4 of 6 ghosts, 6 bullets, 9 graves</td><td>7.5 s</td><td>A tap counts when the grave matches a ghost visible at that time (<code>from + 120 ms</code> reaction minimum until <code>to</code>)</td></tr>
+<tr><td>Wheel of Souls</td><td>Chest, ambush</td><td>2 of 3 knives hit the marked zone</td><td>8 s</td><td>Wheel angle is a function of time (speed and wobble from the seed); hit tolerance 26 degrees; 350 ms reload; first tap not before 150 ms</td></tr>
+<tr><td>Seance Candles</td><td>Chest, ambush</td><td>Repeat a 4-flame order from 5 candles; one mistake loses</td><td>10 s</td><td>Taps count only after the show ends; 100 ms gap</td></tr>
+<tr><td>Grave Grip</td><td>Ghost hand</td><td>16 pulls alternating left and right</td><td>5 s</td><td>A tap on the same hand as the last is ignored; 70 ms gap</td></tr>
+<tr><td>Cut the Web</td><td>Cobweb</td><td>Cut knots 1 to 6 in order; second slip loses</td><td>7 s</td><td>9 cells, 2 lives; 90 ms gap</td></tr>
+<tr><td>Skull Shuffle</td><td>Bone trap</td><td>Follow the key skull through 7 swaps and pick it</td><td>8.5 s</td><td>Exactly one guess, accepted only after the shuffle ends</td></tr>
+</table>
+<p><code>movesAreWellFormed</code> checks every move list before judging: an array of at most 24 moves, finite non-decreasing times within the duel's limit, and an integer place in range for duels that use places. <code>judgeDuel</code> is the single function used by the browser (to show the verdict) and the server (to decide it). A fixed test-move helper (<code>testMoves.ts</code>) produces winning move lists so tests can prove every duel is winnable and that doing nothing loses.</p>
+<h2>5.4 Run statistics</h2>
+<p><code>RunStats</code> = rolls, duelsPlayed, duelsWon, skipped, grabs, charmsUsed. The server computes them itself from the replay.</p>
+<h2>5.5 Scoring, leaderboard and share text</h2>
+<ul>
+<li><b>Order:</b> fewest rolls, then more duels won, then fewer ghost grabs.</li>
+<li><b>Stored score</b> (lower is better): <code>rolls*10000 + (99 - duelsWon)*100 + grabs</code>. Rows are decoded back from the score, so no second lookup is needed.</li>
+<li><b>One ranked run per day:</b> the first valid finish is written with <code>hSetNX</code>; later finishes show the official first result.</li>
+<li><b>Share text:</b> for example <code>Qubro Haunted Board #3 | 12 Rolls | 2/2 Ghost Duels | 0 Ghost Grabs</code>.</li>
+</ul>
+<h2>5.6 Streaks</h2>
+<p>A streak changes only when the player finishes <b>today's</b> (UTC) board with a scored run: yesterday's last date adds 1, a gap resets to 1, a repeat the same day does nothing. Older boards never change a streak. When read, a streak whose last day is older than yesterday is shown as 0.</p>
+
+<h1>6. Server design</h1>
+<h2>6.1 Process and routing</h2>
+<p><code>src/server/index.ts</code> builds one Hono app: <code>/api</code> (game routes) and <code>/internal</code> (<code>/menu</code>, <code>/scheduler</code>, <code>/triggers</code>), served through <code>createServer</code> and <code>getServerPort</code> from <code>@devvit/web/server</code>. It is bundled to <code>dist/server/index.cjs</code>.</p>
+<h2>6.2 Endpoints</h2>
+<table>
+<tr><th>Route</th><th>Input</th><th>Checks</th><th>Writes</th><th>Returns</th></tr>
+<tr><td><code>GET /api/init</code></td><td>none (<code>?peek=1</code> from the splash)</td><td>Date from post data, fallback today</td><td>Duel marker or a forfeit action when resuming a left duel (not on peek)</td><td><code>InitResponse</code></td></tr>
+<tr><td><code>POST /api/progress</code></td><td><code>{date, actions}</code></td><td>Valid date; legal replay; continues saved run</td><td>Saved run; clears marker when the duel was played</td><td><code>{ok:true}</code></td></tr>
+<tr><td><code>POST /api/duel-start</code></td><td><code>{date, actions}</code></td><td>Legal replay; ends at a duel; continues saved run</td><td>Saved run; duel marker</td><td><code>{ok:true}</code></td></tr>
+<tr><td><code>POST /api/complete</code></td><td><code>{date, actions}</code></td><td>Legal replay; phase done; (first finish) continues saved run</td><td>Result, leaderboard, totals, ghost, streak</td><td><code>CompleteResponse</code></td></tr>
+<tr><td><code>POST /internal/menu/post-create</code></td><td>moderator click</td><td>Menu location: subreddit, moderators only</td><td>Today's post (idempotent)</td><td>Navigate or toast</td></tr>
+<tr><td><code>POST /internal/menu/post-create-new</code></td><td>moderator click</td><td>As above</td><td>Always a new post for today</td><td>Navigate or toast</td></tr>
+<tr><td><code>POST /internal/scheduler/daily-post</code></td><td>cron</td><td>none</td><td>Today's post</td><td>status</td></tr>
+<tr><td><code>POST /internal/triggers/on-app-install</code></td><td>install</td><td>none</td><td>Today's post</td><td>status message</td></tr>
+</table>
+<h3>Error model</h3>
+<p>Errors are <code>{"status":"error","message":string}</code>: <b>400</b> invalid JSON, date or run (message includes the failing step index), <b>401</b> reserved, <b>409</b> the run does not continue the saved run, <b>500</b> storage failure on load or finish. Logged-out viewers get <code>ok</code> from progress and duel-start without storing anything, and an unranked finished report from complete.</p>
+<h2>6.3 Validation pipeline for a submitted run</h2>
+<ol>
+<li>Parse the body; reject non-JSON.</li>
+<li><code>validBoardDate</code>: matches <code>YYYY-MM-DD</code>, is a real calendar date, is not before <code>FIRST_DAY</code> and is not in the future (UTC).</li>
+<li>Regenerate the board from the date (the client's copy of the board is never accepted).</li>
+<li><code>replayRun</code>: every action legal in its phase, at most 1,200 actions, nothing after <code>done</code>, duel moves well-formed, dice and duel seeds from the server's board.</li>
+<li>Endpoint-specific checks (phase must be duel or done).</li>
+<li>Compare with the saved run: <code>startsWith(saved, submitted)</code> means a stale repeat (ignored); <code>startsWith(submitted, saved)</code> means a valid continuation (saved); anything else is 409.</li>
+<li>Statistics, score and rank are computed on the server.</li>
+</ol>
+<h2>6.4 Idempotency and concurrency</h2>
+<table>
+<tr><th>Operation</th><th>Mechanism</th></tr>
+<tr><td>One ranked result per player per day</td><td><code>hSetNX res:{date}</code>; only a returned 1 triggers the leaderboard write and extras</td></tr>
+<tr><td>One daily post</td><td><code>SET NX daily:{date}:post = pending</code>; claim released if posting fails</td></tr>
+<tr><td>Totals</td><td><code>hIncrBy</code> (atomic) only on a scored finish</td></tr>
+<tr><td>Ghost</td><td>Stored only when the finisher is rank 1 after being ranked; best effort</td></tr>
+<tr><td>Two tabs, different paths</td><td>The second save is refused with 409 once the first has saved</td></tr>
+</table>
+<p>The totals and ghost writes are wrapped so that a failure is logged and never turns a valid finish into an error.</p>
+<h2>6.5 Data model (Redis)</h2>
+<table>
+<tr><th>Key</th><th>Type</th><th>Content</th><th>Expiry</th></tr>
+<tr><td><code>lb:{date}</code></td><td>sorted set</td><td>member = Reddit username, score as in 5.5</td><td>none</td></tr>
+<tr><td><code>res:{date}</code></td><td>hash</td><td>username to <code>RunStats</code> JSON (the scored run)</td><td>none</td></tr>
+<tr><td><code>run:{date}:{user}</code></td><td>string</td><td>JSON action list of the run in progress</td><td>3 days</td></tr>
+<tr><td><code>duel:{date}:{user}</code></td><td>string</td><td>Run length at which an unfinished duel opened</td><td>3 days</td></tr>
+<tr><td><code>ghost:{date}</code></td><td>string</td><td><code>{name, rolls, path}</code>: tile path only, never taps</td><td>30 days</td></tr>
+<tr><td><code>stats:{date}</code></td><td>hash</td><td>escaped, grabs, duelsPlayed, duelsWon</td><td>none</td></tr>
+<tr><td><code>streak:{user}</code></td><td>hash</td><td>current, best, last (date)</td><td>none</td></tr>
+<tr><td><code>daily:{date}:post</code></td><td>string</td><td><code>pending</code> then the post id</td><td>none</td></tr>
+</table>
+<p>Devvit Redis is intended to be scoped per app installation (not verified here), so each subreddit would have its own data. Keys are namespaced by date so one day never touches another.</p>
+<h2>6.6 Time handling</h2>
+<p><code>core/time.ts</code>: <code>todayUtc</code>, <code>secondsToNextBoard</code> (drives the countdown), <code>addDays</code>, and <code>validBoardDate</code>. All day logic is UTC; the board changes at 00:00 UTC, which is 08:00 in Malaysia.</p>

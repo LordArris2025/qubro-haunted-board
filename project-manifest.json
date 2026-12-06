@@ -1,0 +1,33 @@
+{
+  "name": "Qubro Haunted Board",
+  "slug": "qubro-haunted-board",
+  "version": "43.0.0",
+  "contest": "Reddit Game of the Day hackathon (Devpost)",
+  "platform": "Devvit Web 0.15.4",
+  "license": "AGPL-3.0-only",
+  "entrypoints": {
+    "inline": "splash.html",
+    "expanded": "game.html",
+    "server": "dist/server/index.cjs"
+  },
+  "devvitFeatures": [
+    "custom post",
+    "redis",
+    "scheduler",
+    "menu action",
+    "onAppInstall trigger",
+    "reddit api submitCustomPost"
+  ],
+  "tests": {
+    "files": 3,
+    "tests": 100,
+    "passing": 100
+  },
+  "builtInside": "contest window (project created after 2026-11-11)",
+  "links": {
+    "demo": "https://www.youtube.com/watch?v=hxbcWrATMMk",
+    "devpost": "https://devpost.com/software/qubro-haunted-board",
+    "subreddit": "https://www.reddit.com/r/qubro_haunted_boa_dev/",
+    "source": "https://github.com/LordArris2025/qubro-haunted-board"
+  }
+}

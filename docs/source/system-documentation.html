@@ -1,0 +1,630 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Qubro Haunted Board: System documentation</title><style>@page { size: A4; margin: 18mm 16mm 20mm 16mm; }
+:root { --ink:#1d1a24; --mute:#5b566a; --line:#d9d4e4; --acc:#5b2a86; --acc2:#b3541e; --bg2:#f5f2fa; --code:#f1eef7; }
+* { box-sizing: border-box; }
+html { font-family: "Liberation Sans", "DejaVu Sans", Arial, sans-serif; color: var(--ink); font-size: 10pt; line-height: 1.45; }
+body { margin: 0; }
+h1 { font-size: 20pt; color: var(--acc); margin: 0 0 4mm; padding-bottom: 2mm; border-bottom: 2px solid var(--acc); page-break-before: always; }
+h1.first { page-break-before: avoid; }
+h2 { font-size: 13pt; color: var(--acc); margin: 7mm 0 2mm; break-after: avoid; }
+h3 { font-size: 11pt; color: var(--ink); margin: 5mm 0 1.5mm; break-after: avoid; }
+p { margin: 0 0 2.5mm; }
+ul, ol { margin: 0 0 3mm 5mm; padding-left: 4mm; }
+li { margin-bottom: 1mm; }
+code, pre { font-family: "DejaVu Sans Mono", monospace; font-size: 8.2pt; }
+code { background: var(--code); padding: 0 1.2mm; border-radius: 1mm; }
+pre { background: var(--code); padding: 3mm; border-radius: 2mm; border: 1px solid var(--line); white-space: pre-wrap; margin: 0 0 3mm; break-inside: avoid; }
+table { width: 100%; border-collapse: collapse; margin: 1mm 0 4mm; font-size: 8.8pt; break-inside: auto; }
+th, td { border: 1px solid var(--line); padding: 1.4mm 2mm; text-align: left; vertical-align: top; }
+th { background: var(--bg2); color: var(--acc); }
+tr { break-inside: avoid; }
+.note { border-left: 3px solid var(--acc2); background: #fbf3ec; padding: 2mm 3mm; margin: 2mm 0 4mm; break-inside: avoid; }
+.ok { border-left-color: #2e7d4f; background: #eef7f1; }
+.fig { margin: 2mm 0 4mm; text-align: center; break-inside: avoid; }
+.fig svg, .fig img { max-width: 100%; }
+.cap { font-size: 8.3pt; color: var(--mute); margin-top: 1mm; text-align: center; }
+.cover { height: 235mm; display: flex; flex-direction: column; justify-content: center; }
+.cover .t { font-size: 32pt; font-weight: 700; color: var(--acc); line-height: 1.1; }
+.cover .s { font-size: 14pt; color: var(--mute); margin: 4mm 0 12mm; }
+.cover table { width: 120mm; }
+.toc a { color: inherit; text-decoration: none; }
+.toc li { margin-bottom: 0.6mm; }
+.two { display: flex; gap: 4mm; align-items: flex-start; }
+.two > * { flex: 1; }
+.shots { display: flex; gap: 3mm; justify-content: center; }
+.shots img { height: 82mm; border: 1px solid var(--line); border-radius: 2mm; }
+</style></head><body><div class="cover">
+  <div class="t">Qubro Haunted Board</div>
+  <div class="s">System documentation: workflow, architecture and technical reference</div>
+  <table>
+    <tr><th>Version</th><td>35.0.0 (app upload counter on Devvit: 0.0.8 at the time of writing)</td></tr>
+    <tr><th>Platform</th><td>Reddit Devvit Web 0.15.4</td></tr>
+    <tr><th>Entry</th><td>Reddit "Game of the Day" hackathon (Devpost)</td></tr>
+    <tr><th>App slug</th><td>qubro-haunted-board</td></tr>
+    <tr><th>Written</th><td>3 December 2026, from the source code of version 35.0.0</td></tr>
+    <tr><th>Language</th><td>English</td></tr>
+  </table>
+  <p style="color:var(--mute);font-size:9pt;max-width:140mm">Everything in this document was taken from the code in the repository. Where something has not been verified on real Reddit or real devices it is listed in section 12, not claimed.</p>
+</div>
+
+<h1>Contents</h1>
+<ol class="toc">
+<li>Overview: what the system is and does</li>
+<li>System context and architecture</li>
+<li>Technology stack and repository layout</li>
+<li>System workflows (daily post, player session, turn state machine, duels, Friends mode, client scenes)</li>
+<li>Domain logic: board generation, rule engine, duels, scoring, streaks</li>
+<li>Server design: routes, validation, data model, idempotency</li>
+<li>Client design: components, state, rendering, sound and voice, accessibility</li>
+<li>Integrity and security model</li>
+<li>Privacy and compliance summary</li>
+<li>Quality: tests and verification</li>
+<li>Build, configuration, deployment and operations</li>
+<li>Known limits and not yet verified</li>
+<li>Roadmap</li>
+<li>Appendices: A. API data shapes, B. Constants, C. Glossary, D. Version history, E. File inventory</li>
+</ol>
+
+<h1 class="first" style="page-break-before:always">1. Overview</h1>
+<h2>1.1 Purpose</h2>
+<p>Qubro Haunted Board is a daily game for Reddit. Every day at 00:00 UTC a new haunted board is posted. Every player gets the <b>same 8x8 board and the same dice sequence</b>. The goal is to reach tile 64 in the fewest rolls. Players choose between risk and safety (spend or keep a charm, open or skip a chest, fight or avoid a ghost hand) and survive six different timed mini-games called ghost duels. There is one ranked run per player per day, a top-10 leaderboard, a day streak and a one-line result for pasting into the comments.</p>
+<h2>1.2 Main capabilities</h2>
+<table>
+<tr><th>Area</th><th>What the system does</th></tr>
+<tr><td>Daily content</td><td>Deterministic board from the UTC date; checked for solvability and fair par; new post every day by cron; per-day leaderboard and streak.</td></tr>
+<tr><td>Core game</td><td>One shared rule engine (client and server). 6 ladders, 8-9 ghost hands, 5 chests, 4 cobwebs, 3 bone traps, 3 ambushes, 400 pre-rolled dice, 16 duel seeds per day.</td></tr>
+<tr><td>Duels</td><td>Graveyard Shoot, Wheel of Souls, Seance Candles (chests and ambushes); Grave Grip, Cut the Web, Skull Shuffle (ghost hands, cobwebs, bone traps). Judged by one function on both sides.</td></tr>
+<tr><td>Integrity</td><td>The client sends only its action list. The server replays it and ignores client scores. Saved runs cannot be rewound. Leaving a duel counts as lost.</td></tr>
+<tr><td>Community</td><td>The day's best run replays as a pale ghost flame (tile path only). Daily totals: escapes, ghost grabs, duel win rate. Friends mode for 2 to 5 players on one device.</td></tr>
+<tr><td>Atmosphere</td><td>Haunted 2D board, lazy-loaded 3D hallway, 3D dice, ghost bite and shove scenes, an opening film with a spoken welcome, idle ghost, escape party. All sound is synthesised in code; no image, audio or video files.</td></tr>
+<tr><td>Accessibility</td><td>Mute, Low-GFX, reduced-motion support, icons plus colour, large touch targets.</td></tr>
+</table>
+<h2>1.3 Design principles</h2>
+<ul>
+<li><b>Server is the authority.</b> The browser is treated as untrusted; the server rebuilds the board from the date and replays every action.</li>
+<li><b>One engine, two places.</b> <code>src/shared</code> is imported by both client and server, so rules cannot drift apart.</li>
+<li><b>Everything is keyed by date.</b> One day's data never touches another's, and old keys expire or stay harmlessly.</li>
+<li><b>Nothing external.</b> No third-party network calls, fonts, analytics or asset files. Everything is code.</li>
+<li><b>Honest limits.</b> What cannot be proved (a human really tapped) is stated, not hidden.</li>
+</ul>
+
+<h1>2. System context and architecture</h1>
+<h2>2.1 Context</h2>
+<p>The game runs entirely inside Reddit through Devvit Web. A <b>custom post</b> shows an inline splash card. Tapping its button opens the <b>expanded game</b>, a React web view. The web views call a Hono HTTP server that Devvit hosts, and that server uses Devvit Redis, the Devvit scheduler and the Reddit API. Nothing leaves the Reddit platform.</p>
+<div class="fig">
+<svg viewBox="0 0 700 380" width="700" font-family="Liberation Sans, Arial" font-size="11.5"><defs><marker id="a" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#5b2a86"/></marker></defs><rect x="4" y="4" width="692" height="372" rx="10" fill="#faf8fd" stroke="#d9d4e4"/><text x="18" y="24" font-weight="700" fill="#5b2a86">Reddit platform (Devvit Web runtime)</text><rect x="18" y="36" width="300" height="150" rx="7" fill="#fff" stroke="#5b2a86"/><text x="28" y="54" font-weight="700">Client (web views in the post)</text><rect x="30" y="70" width="130" height="40" rx="7" fill="#f1eef7" stroke="#b9aed0"/><text x="40" y="88" font-weight="700">splash.html</text><text x="40" y="103" font-size="10" fill="#5b566a">inline card, tiny</text><rect x="170" y="70" width="136" height="40" rx="7" fill="#f1eef7" stroke="#b9aed0"/><text x="180" y="88" font-weight="700">game.html</text><text x="180" y="103" font-size="10" fill="#5b566a">React 19 expanded game</text><rect x="30" y="122" width="276" height="52" rx="7" fill="#f1eef7" stroke="#b9aed0"/><text x="40" y="140" font-weight="700">Board2D, HouseView (Three.js, lazy)</text><text x="40" y="155" font-size="10" fill="#5b566a">Dice3D, DuelOverlay, Intro, Celebration, sound</text><rect x="382" y="36" width="300" height="150" rx="7" fill="#fff" stroke="#5b2a86"/><text x="392" y="54" font-weight="700">Server (Hono, dist/server/index.cjs)</text><rect x="394" y="70" width="130" height="40" rx="7" fill="#f1eef7" stroke="#b9aed0"/><text x="404" y="88" font-weight="700">/api routes</text><text x="404" y="103" font-size="10" fill="#5b566a">init, progress, complete</text><rect x="536" y="70" width="134" height="40" rx="7" fill="#f1eef7" stroke="#b9aed0"/><text x="546" y="88" font-weight="700">/internal routes</text><text x="546" y="103" font-size="10" fill="#5b566a">menu, cron, install</text><rect x="394" y="122" width="276" height="52" rx="7" fill="#f1eef7" stroke="#b9aed0"/><text x="404" y="140" font-weight="700">core/store.ts (Redis), core/post.ts</text><text x="404" y="155" font-size="10" fill="#5b566a">core/time.ts (UTC helpers)</text><rect x="150" y="214" width="400" height="50" rx="7" fill="#eadff5" stroke="#5b2a86"/><text x="160" y="232" font-weight="700">Shared engine (src/shared), imported by both sides</text><text x="160" y="247" font-size="10" fill="#5b566a">dailyGenerator, game, duel, party, types, api</text><rect x="30" y="300" width="190" height="56" rx="7" fill="#fff" stroke="#b3541e"/><text x="40" y="318" font-weight="700">Devvit Redis</text><text x="40" y="333" font-size="10" fill="#5b566a">scores, runs, ghost, streaks</text><rect x="255" y="300" width="190" height="56" rx="7" fill="#fff" stroke="#b3541e"/><text x="265" y="318" font-weight="700">Devvit scheduler</text><text x="265" y="333" font-size="10" fill="#5b566a">cron 0 0 * * * (UTC)</text><rect x="480" y="300" width="190" height="56" rx="7" fill="#fff" stroke="#b3541e"/><text x="490" y="318" font-weight="700">Reddit API</text><text x="490" y="333" font-size="10" fill="#5b566a">submitCustomPost, context</text><line x1="318" y1="90" x2="380" y2="90" stroke="#5b2a86" stroke-width="1.6" marker-end="url(#a)"/><text x="349" y="82" font-size="10" text-anchor="middle">fetch</text><line x1="200" y1="186" x2="200" y2="212" stroke="#5b2a86" stroke-width="1.4"/><line x1="500" y1="186" x2="500" y2="212" stroke="#5b2a86" stroke-width="1.4"/><line x1="125" y1="298" x2="125" y2="270" stroke="#b3541e" stroke-width="1.3" stroke-dasharray="4 3"/><line x1="125" y1="270" x2="600" y2="270" stroke="#b3541e" stroke-width="1.3" stroke-dasharray="4 3"/><line x1="600" y1="270" x2="600" y2="188" stroke="#b3541e" stroke-width="1.3" stroke-dasharray="4 3"/><line x1="350" y1="298" x2="350" y2="270" stroke="#b3541e" stroke-width="1.3" stroke-dasharray="4 3"/><line x1="575" y1="298" x2="575" y2="270" stroke="#b3541e" stroke-width="1.3" stroke-dasharray="4 3"/></svg>
+<div class="cap">Figure 1. System context. Solid lines are code dependencies, dashed lines are platform services used by the server.</div></div>
+<h2>2.2 Layers and responsibilities</h2>
+<table>
+<tr><th>Layer</th><th>Responsibility</th><th>Never does</th></tr>
+<tr><td>Shared (<code>src/shared</code>)</td><td>Board generation, rules, duels, scoring, replay, Friends rules. Pure functions, no I/O.</td><td>Touch the network, Redis or the DOM.</td></tr>
+<tr><td>Server (<code>src/server</code>)</td><td>Authority: validate, replay, rank, persist, create posts.</td><td>Trust a client-sent score or result.</td></tr>
+<tr><td>Client (<code>src/client</code>)</td><td>Presentation and input; runs the same engine for instant feedback; saves progress.</td><td>Decide the official result or the leaderboard.</td></tr>
+</table>
+<h2>2.3 Two entry points</h2>
+<p><code>devvit.json</code> declares two post entrypoints: <code>default</code> (<code>splash.html</code>, height regular) and <code>game</code> (<code>game.html</code>, expanded). The splash card is deliberately tiny (no Three.js, no sound) so the feed stays fast. It calls <code>/api/init?peek=1</code> so that looking at the card never counts as "returning" to an unfinished duel.</p>
+<h2>2.4 Platform services used</h2>
+<table>
+<tr><th>Service</th><th>Where</th><th>Use</th></tr>
+<tr><td>Custom post</td><td><code>core/post.ts</code></td><td><code>reddit.submitCustomPost</code> with <code>postData {date}</code> so an old post still shows its own board.</td></tr>
+<tr><td>Redis</td><td><code>core/store.ts</code></td><td>Leaderboard sorted set, hashes, strings with expiry (section 6.5).</td></tr>
+<tr><td>Scheduler</td><td><code>devvit.json</code></td><td>Task <code>daily-post</code> cron <code>0 0 * * *</code> calls <code>/internal/scheduler/daily-post</code>.</td></tr>
+<tr><td>Menu actions</td><td><code>routes/menu.ts</code></td><td>Moderator items: create today's post (idempotent) and create an extra post (forced, for testing).</td></tr>
+<tr><td>Trigger</td><td><code>routes/triggers.ts</code></td><td><code>onAppInstall</code> creates today's post.</td></tr>
+<tr><td>Context</td><td><code>routes/api.ts</code></td><td><code>context.username</code>, <code>context.postData</code>, <code>context.postId</code>.</td></tr>
+<tr><td>Client bridge</td><td><code>client/platform.ts</code></td><td>Open expanded game, toast, login prompt, open URL, clipboard.</td></tr>
+</table>
+
+<h1>3. Technology stack and repository layout</h1>
+<h2>3.1 Stack</h2>
+<table>
+<tr><th>Concern</th><th>Choice</th><th>Version</th></tr>
+<tr><td>Platform</td><td>Devvit Web (<code>@devvit/web</code>, <code>devvit</code> CLI)</td><td>0.15.4</td></tr>
+<tr><td>Server framework</td><td>Hono with <code>@hono/node-server</code></td><td>4.13.17 / 2.1.6</td></tr>
+<tr><td>UI</td><td>React and ReactDOM</td><td>19.3.1</td></tr>
+<tr><td>3D</td><td>Three.js (hallway room only, lazy chunk)</td><td>0.187.0</td></tr>
+<tr><td>Language</td><td>TypeScript (strict, <code>exactOptionalPropertyTypes</code>)</td><td>6.0.3</td></tr>
+<tr><td>Build</td><td>Vite with <code>@devvit/start/vite</code> and <code>@vitejs/plugin-react</code></td><td>8.3.7 / 6.3.0</td></tr>
+<tr><td>Tests</td><td>Vitest</td><td>4.1.0</td></tr>
+<tr><td>Lint</td><td>ESLint 10, typescript-eslint, react-hooks 7 (strict), react-refresh</td><td>10.14.0</td></tr>
+<tr><td>Runtime</td><td>Node</td><td>22 or newer</td></tr>
+</table>
+<p>The 3D die, the opening, the escape party and the idle ghost use SVG, CSS and canvas only; Three.js is used only for the hallway room. Sound and speech use the browser's Web Audio and <code>speechSynthesis</code>.</p>
+<h2>3.2 Repository layout</h2>
+<table>
+<tr><th>Path</th><th>Contents</th></tr>
+<tr><td><code>src/shared</code></td><td><code>dailyGenerator.ts</code> (288 lines), <code>game.ts</code> (297), <code>duel.ts</code> (258), <code>party.ts</code> (80), <code>types.ts</code>, <code>api.ts</code>, <code>testMoves.ts</code> and tests.</td></tr>
+<tr><td><code>src/server</code></td><td><code>index.ts</code>; <code>routes/{api,menu,scheduler,triggers}.ts</code>; <code>core/{store,post,time}.ts</code>; <code>api.test.ts</code>.</td></tr>
+<tr><td><code>src/client</code></td><td>React app (App, useGame, Board2D, HouseView, scene3d, Dice3D, DuelOverlay, Devour, Pusher, Intro, Celebration, IdleGhost, ResultSheet, HowToSheet, PartySheets, TestLab, sound, platform, icons, themes, index.css).</td></tr>
+<tr><td><code>tools</code></td><td><code>preview-server.mjs</code>, <code>bump-version.mjs</code>, <code>verify-docs.mjs</code>, <code>fill-submission.mjs</code>, tsconfigs.</td></tr>
+<tr><td><code>docs</code>, <code>eval</code></td><td>User guide, architecture, API, judges pages, screenshots, test results.</td></tr>
+<tr><td>root</td><td><code>devvit.json</code>, <code>package.json</code>, <code>run.sh</code>, <code>PRIVACY.md</code>, <code>CHANGES.md</code>, <code>README.md</code>.</td></tr>
+</table>
+<p>About 8,700 lines of TypeScript and CSS in <code>src</code>, of which roughly 1,500 are tests.</p>
+<h2>3.3 Build output</h2>
+<table>
+<tr><th>Artifact</th><th>Size (v33 build)</th><th>Role</th></tr>
+<tr><td><code>dist/client/game.js</code></td><td>about 100 kB</td><td>Game code (React excluded)</td></tr>
+<tr><td><code>dist/client/jsx-runtime.js</code></td><td>about 229 kB</td><td>React runtime shared chunk</td></tr>
+<tr><td><code>dist/client/scene3d.js</code></td><td>about 539 kB</td><td>Three.js hallway, loaded on demand</td></tr>
+<tr><td><code>dist/server/index.cjs</code></td><td>about 1.5 MB</td><td>Server bundle</td></tr>
+</table>
+<h1>4. System workflows</h1>
+<h2>4.1 Daily post creation</h2>
+<p>Three triggers call the same idempotent function <code>createDailyPost(date)</code>: the cron task at 00:00 UTC, the moderator menu item, and the install trigger. A Redis claim guarantees one post per day even if two triggers fire together.</p>
+<div class="fig">
+<svg viewBox="0 0 700 380" width="700" font-family="Liberation Sans, Arial" font-size="11.5"><defs><marker id="m" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#333"/></marker></defs><rect x="20" y="6" width="120" height="26" rx="4" fill="#eadff5" stroke="#5b2a86"/><text x="80" y="24" text-anchor="middle" font-weight="700">Trigger</text><line x1="80" y1="32" x2="80" y2="374" stroke="#bbb" stroke-dasharray="3 3"/><rect x="230" y="6" width="120" height="26" rx="4" fill="#eadff5" stroke="#5b2a86"/><text x="290" y="24" text-anchor="middle" font-weight="700">createDailyPost</text><line x1="290" y1="32" x2="290" y2="374" stroke="#bbb" stroke-dasharray="3 3"/><rect x="440" y="6" width="120" height="26" rx="4" fill="#eadff5" stroke="#5b2a86"/><text x="500" y="24" text-anchor="middle" font-weight="700">Redis</text><line x1="500" y1="32" x2="500" y2="374" stroke="#bbb" stroke-dasharray="3 3"/><rect x="570" y="6" width="120" height="26" rx="4" fill="#eadff5" stroke="#5b2a86"/><text x="630" y="24" text-anchor="middle" font-weight="700">Reddit API</text><line x1="630" y1="32" x2="630" y2="374" stroke="#bbb" stroke-dasharray="3 3"/><line x1="80" y1="58" x2="287" y2="58" stroke="#333" stroke-width="1.3" marker-end="url(#m)"/><rect x="80.2" y="42" width="209.6" height="14" fill="#fff" opacity=".9"/><text x="185.0" y="53" text-anchor="middle" fill="#333">cron 00:00 UTC / menu / onAppInstall</text><line x1="290" y1="92" x2="497" y2="92" stroke="#333" stroke-width="1.3" marker-end="url(#m)"/><rect x="332.2" y="76" width="125.6" height="14" fill="#fff" opacity=".9"/><text x="395.0" y="87" text-anchor="middle" fill="#333">GET daily:{date}:post</text><line x1="500" y1="126" x2="293" y2="126" stroke="#2e7d4f" stroke-width="1.3" stroke-dasharray="5 3" marker-end="url(#m)"/><rect x="279.0" y="110" width="232.0" height="14" fill="#fff" opacity=".9"/><text x="395.0" y="121" text-anchor="middle" fill="#2e7d4f">post id found: return it (created=false)</text><line x1="290" y1="160" x2="497" y2="160" stroke="#333" stroke-width="1.3" marker-end="url(#m)"/><rect x="295.8" y="144" width="198.39999999999998" height="14" fill="#fff" opacity=".9"/><text x="395.0" y="155" text-anchor="middle" fill="#333">SET NX daily:{date}:post = pending</text><line x1="500" y1="194" x2="293" y2="194" stroke="#b3541e" stroke-width="1.3" stroke-dasharray="5 3" marker-end="url(#m)"/><rect x="321.0" y="178" width="148.0" height="14" fill="#fff" opacity=".9"/><text x="395.0" y="189" text-anchor="middle" fill="#b3541e">claim lost: created=false</text><line x1="290" y1="228" x2="627" y2="228" stroke="#333" stroke-width="1.3" marker-end="url(#m)"/><rect x="344.0" y="212" width="232.0" height="14" fill="#fff" opacity=".9"/><text x="460.0" y="223" text-anchor="middle" fill="#333">submitCustomPost(title, postData {date})</text><line x1="630" y1="262" x2="293" y2="262" stroke="#333" stroke-width="1.3" stroke-dasharray="5 3" marker-end="url(#m)"/><rect x="436.4" y="246" width="47.199999999999996" height="14" fill="#fff" opacity=".9"/><text x="460.0" y="257" text-anchor="middle" fill="#333">post id</text><line x1="290" y1="296" x2="497" y2="296" stroke="#333" stroke-width="1.3" marker-end="url(#m)"/><rect x="304.2" y="280" width="181.6" height="14" fill="#fff" opacity=".9"/><text x="395.0" y="291" text-anchor="middle" fill="#333">SET daily:{date}:post = post id</text><line x1="290" y1="330" x2="497" y2="330" stroke="#b3541e" stroke-width="1.3" marker-end="url(#m)"/><rect x="284.6" y="314" width="220.79999999999998" height="14" fill="#fff" opacity=".9"/><text x="395.0" y="325" text-anchor="middle" fill="#b3541e">on error: DEL claim (a retry can post)</text><line x1="290" y1="364" x2="83" y2="364" stroke="#333" stroke-width="1.3" stroke-dasharray="5 3" marker-end="url(#m)"/><rect x="133.4" y="348" width="103.19999999999999" height="14" fill="#fff" opacity=".9"/><text x="185.0" y="359" text-anchor="middle" fill="#333">{created, postId}</text></svg>
+<div class="cap">Figure 2. Daily post creation. The forced menu item skips the claim on purpose (moderator testing).</div></div>
+<h2>4.2 Player session</h2>
+<div class="fig">
+<svg viewBox="0 0 700 560" width="700" font-family="Liberation Sans, Arial" font-size="11.5"><defs><marker id="m" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#333"/></marker></defs><rect x="30" y="6" width="120" height="26" rx="4" fill="#eadff5" stroke="#5b2a86"/><text x="90" y="24" text-anchor="middle" font-weight="700">Client (React)</text><line x1="90" y1="32" x2="90" y2="554" stroke="#bbb" stroke-dasharray="3 3"/><rect x="300" y="6" width="120" height="26" rx="4" fill="#eadff5" stroke="#5b2a86"/><text x="360" y="24" text-anchor="middle" font-weight="700">Server (Hono)</text><line x1="360" y1="32" x2="360" y2="554" stroke="#bbb" stroke-dasharray="3 3"/><rect x="560" y="6" width="120" height="26" rx="4" fill="#eadff5" stroke="#5b2a86"/><text x="620" y="24" text-anchor="middle" font-weight="700">Redis</text><line x1="620" y1="32" x2="620" y2="554" stroke="#bbb" stroke-dasharray="3 3"/><line x1="90" y1="58" x2="357" y2="58" stroke="#333" stroke-width="1.3" marker-end="url(#m)"/><rect x="120.2" y="42" width="209.6" height="14" fill="#fff" opacity=".9"/><text x="225.0" y="53" text-anchor="middle" fill="#333">GET /api/init  (splash uses ?peek=1)</text><line x1="360" y1="92" x2="617" y2="92" stroke="#333" stroke-width="1.3" marker-end="url(#m)"/><rect x="351.6" y="76" width="276.79999999999995" height="14" fill="#fff" opacity=".9"/><text x="490.0" y="87" text-anchor="middle" fill="#333">result, saved run, streak, top 10, ghost, totals</text><line x1="360" y1="126" x2="617" y2="126" stroke="#b3541e" stroke-width="1.3" marker-end="url(#m)"/><rect x="357.20000000000005" y="110" width="265.59999999999997" height="14" fill="#fff" opacity=".9"/><text x="490.0" y="121" text-anchor="middle" fill="#b3541e">left duel? marker check, forfeit (not on peek)</text><line x1="360" y1="160" x2="93" y2="160" stroke="#333" stroke-width="1.3" stroke-dasharray="5 3" marker-end="url(#m)"/><rect x="111.80000000000001" y="144" width="226.39999999999998" height="14" fill="#fff" opacity=".9"/><text x="225.0" y="155" text-anchor="middle" fill="#333">InitResponse (board, savedActions, ...)</text><rect x="50.0" y="188" width="350" height="36" rx="4" fill="#f5f2fa" stroke="#d9d4e4"/><text x="225" y="202" text-anchor="middle" font-size="10.5">Client plays locally with the shared engine:</text><text x="225" y="216" text-anchor="middle" font-size="10.5">rolls, choices, animations (no server call per roll)</text><line x1="90" y1="244" x2="357" y2="244" stroke="#333" stroke-width="1.3" marker-end="url(#m)"/><rect x="120.2" y="228" width="209.6" height="14" fill="#fff" opacity=".9"/><text x="225.0" y="239" text-anchor="middle" fill="#333">POST /api/duel-start {date, actions}</text><line x1="360" y1="278" x2="617" y2="278" stroke="#333" stroke-width="1.3" marker-end="url(#m)"/><rect x="360.0" y="262" width="260.0" height="14" fill="#fff" opacity=".9"/><text x="490.0" y="273" text-anchor="middle" fill="#333">replay, must end at a duel; save run + marker</text><line x1="360" y1="312" x2="93" y2="312" stroke="#333" stroke-width="1.3" stroke-dasharray="5 3" marker-end="url(#m)"/><rect x="120.2" y="296" width="209.6" height="14" fill="#fff" opacity=".9"/><text x="225.0" y="307" text-anchor="middle" fill="#333">ok  (4 s timeout; duel opens anyway)</text><line x1="90" y1="346" x2="357" y2="346" stroke="#333" stroke-width="1.3" marker-end="url(#m)"/><rect x="125.80000000000001" y="330" width="198.39999999999998" height="14" fill="#fff" opacity=".9"/><text x="225.0" y="341" text-anchor="middle" fill="#333">POST /api/progress {date, actions}</text><line x1="360" y1="380" x2="617" y2="380" stroke="#333" stroke-width="1.3" marker-end="url(#m)"/><rect x="354.4" y="364" width="271.2" height="14" fill="#fff" opacity=".9"/><text x="490.0" y="375" text-anchor="middle" fill="#333">replay, continues saved run; save; clear marker</text><line x1="90" y1="414" x2="357" y2="414" stroke="#333" stroke-width="1.3" marker-end="url(#m)"/><rect x="125.80000000000001" y="398" width="198.39999999999998" height="14" fill="#fff" opacity=".9"/><text x="225.0" y="409" text-anchor="middle" fill="#333">POST /api/complete {date, actions}</text><line x1="360" y1="448" x2="617" y2="448" stroke="#333" stroke-width="1.3" marker-end="url(#m)"/><rect x="371.2" y="432" width="237.6" height="14" fill="#fff" opacity=".9"/><text x="490.0" y="443" text-anchor="middle" fill="#333">replay: phase = done; HSETNX res; ZADD lb</text><line x1="360" y1="482" x2="617" y2="482" stroke="#333" stroke-width="1.3" marker-end="url(#m)"/><rect x="354.4" y="466" width="271.2" height="14" fill="#fff" opacity=".9"/><text x="490.0" y="477" text-anchor="middle" fill="#333">extras: totals, ghost if rank 1, streak (today)</text><line x1="360" y1="516" x2="93" y2="516" stroke="#333" stroke-width="1.3" stroke-dasharray="5 3" marker-end="url(#m)"/><rect x="111.80000000000001" y="500" width="226.39999999999998" height="14" fill="#fff" opacity=".9"/><text x="225.0" y="511" text-anchor="middle" fill="#333">CompleteResponse (rank, streak, top 10)</text></svg>
+<div class="cap">Figure 3. A player session. Rolls and choices are local; the server is called on open, before each duel, on each progress save and once at the end.</div></div>
+<h3>What happens on open (<code>/api/init</code>)</h3>
+<ol>
+<li>The board date comes from the post's <code>postData.date</code>. A missing, malformed, pre-launch or future date falls back to today (UTC), so nobody can preview tomorrow's dice.</li>
+<li>The server regenerates the board from the date and reads top 10, player count, ghost and totals in parallel.</li>
+<li>For a logged-in user it reads the scored result, the saved run and the streak. If a result exists the player lands on the report.</li>
+<li>If the saved run ends in an open duel and this is not a peek, <code>resumeOpenDuel</code> applies the leave-a-duel rule (section 4.4).</li>
+<li>Logged-out viewers get the board and the public data, can play, and are never saved or ranked.</li>
+</ol>
+<h2>4.3 Turn state machine</h2>
+<div class="fig">
+<svg viewBox="0 0 700 310" width="700" font-family="Liberation Sans, Arial" font-size="11.5"><defs><marker id="n" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#5b2a86"/></marker></defs><g fill="none" stroke="#5b2a86" stroke-width="1.4" marker-end="url(#n)"><path d="M62 112 C40 70 120 70 98 112"/><path d="M122 117 L258 60"/><path d="M342 58 L482 114"/><path d="M268 70 Q190 120 118 124" stroke-dasharray="4 3"/><path d="M130 130 L470 130"/><path d="M122 143 L258 205"/><path d="M342 205 L482 146"/><path d="M262 228 Q120 270 84 150" stroke-dasharray="4 3"/><path d="M520 152 C520 305 80 305 80 152" stroke-dasharray="4 3"/><path d="M572 130 L612 130"/></g><rect x="30.0" y="112" width="100" height="36" rx="18" fill="#5b2a86"/><text x="80" y="135" text-anchor="middle" fill="#fff" font-weight="700">roll</text><rect x="250.0" y="22" width="100" height="36" rx="18" fill="#8a5aa8"/><text x="300" y="45" text-anchor="middle" fill="#fff" font-weight="700">ghost</text><rect x="250.0" y="207" width="100" height="36" rx="18" fill="#8a5aa8"/><text x="300" y="230" text-anchor="middle" fill="#fff" font-weight="700">treasure</text><rect x="470.0" y="112" width="100" height="36" rx="18" fill="#b3541e"/><text x="520" y="135" text-anchor="middle" fill="#fff" font-weight="700">duel</text><rect x="615.0" y="112" width="70" height="36" rx="18" fill="#2e7d4f"/><text x="650" y="135" text-anchor="middle" fill="#fff" font-weight="700">done</text><rect x="25.4" y="45" width="105.2" height="14" fill="#fff" opacity=".92"/><text x="78" y="56" text-anchor="middle" font-size="10.5" fill="#333">ladder, plain tile</text><rect x="150" y="51" width="105.2" height="14" fill="#fff" opacity=".92"/><text x="150" y="62" text-anchor="start" font-size="10.5" fill="#333">ghost hand + charm</text><rect x="378.2" y="61" width="83.60000000000001" height="14" fill="#fff" opacity=".92"/><text x="420" y="72" text-anchor="middle" font-size="10.5" fill="#333">fight the hand</text><rect x="176.7" y="101" width="56.6" height="14" fill="#fff" opacity=".92"/><text x="205" y="112" text-anchor="middle" font-size="10.5" fill="#333">use charm</text><rect x="355.5" y="113" width="89.0" height="14" fill="#fff" opacity=".92"/><text x="400" y="124" text-anchor="middle" font-size="10.5" fill="#333">hazard / ambush</text><rect x="71.8" y="194" width="78.2" height="14" fill="#fff" opacity=".92"/><text x="150" y="205" text-anchor="end" font-size="10.5" fill="#333">chest, unused</text><rect x="419.8" y="189" width="40.400000000000006" height="14" fill="#fff" opacity=".92"/><text x="440" y="200" text-anchor="middle" font-size="10.5" fill="#333">accept</text><rect x="88.0" y="251" width="62.0" height="14" fill="#fff" opacity=".92"/><text x="150" y="262" text-anchor="end" font-size="10.5" fill="#333">skip chest</text><rect x="252.8" y="281" width="94.4" height="14" fill="#fff" opacity=".92"/><text x="300" y="292" text-anchor="middle" font-size="10.5" fill="#333">duel won or lost</text><rect x="566.4" y="109" width="51.2" height="14" fill="#fff" opacity=".92"/><text x="592" y="120" text-anchor="middle" font-size="10.5" fill="#333">reach 64</text></svg>
+<div class="cap">Figure 4. Phases of <code>GameState.phase</code>. Dashed arrows return to <code>roll</code>. A roll landing on a ladder, plain tile or reaching 64 never leaves <code>roll</code>/<code>done</code>.</div></div>
+<h3>Landing order (<code>land()</code> in <code>game.ts</code>)</h3>
+<ol>
+<li>Tile 64 or beyond: position 64, phase <code>done</code>, event <code>finish</code>.</li>
+<li>Ladder: move up, phase stays <code>roll</code>.</li>
+<li>Ghost hand: with a charm, phase <code>ghost</code> (player chooses); without, a Grave Grip duel starts at once.</li>
+<li>Bone trap: Skull Shuffle starts. Cobweb: Cut the Web starts.</li>
+<li>Ambush (only when a roll lands, not from bonus steps, and not already fought): a duel the player cannot skip.</li>
+<li>Chest (same conditions): phase <code>treasure</code>, offer to risk a duel or skip.</li>
+<li>Otherwise phase <code>roll</code>.</li>
+</ol>
+<p>Penalty moves (losing a duel, being dragged by a ghost hand) never trigger tile effects at the destination.</p>
+<h2>4.4 Duel lifecycle and leaving a duel</h2>
+<div class="fig">
+<svg viewBox="0 0 700 215" width="700" font-family="Liberation Sans, Arial" font-size="11.5">
+<defs><marker id="e" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#333"/></marker></defs>
+<g text-anchor="middle">
+<rect x="8" y="20" width="118" height="46" rx="6" fill="#f1eef7" stroke="#5b2a86"/><text x="67" y="40">Landing opens</text><text x="67" y="55">a duel</text>
+<rect x="150" y="20" width="132" height="46" rx="6" fill="#f1eef7" stroke="#5b2a86"/><text x="216" y="40">POST /duel-start</text><text x="216" y="55">marker = run length</text>
+<rect x="306" y="20" width="118" height="46" rx="6" fill="#f1eef7" stroke="#5b2a86"/><text x="365" y="40">Player plays</text><text x="365" y="55">(taps with times)</text>
+<rect x="448" y="20" width="118" height="46" rx="6" fill="#f1eef7" stroke="#5b2a86"/><text x="507" y="40">Action {duel,</text><text x="507" y="55">moves, reward}</text>
+<rect x="590" y="20" width="102" height="46" rx="6" fill="#eef7f1" stroke="#2e7d4f"/><text x="641" y="40">/progress</text><text x="641" y="55">marker cleared</text>
+<rect x="150" y="125" width="132" height="62" rx="6" fill="#fbf3ec" stroke="#b3541e"/><text x="216" y="145">Player leaves</text><text x="216" y="160">(refresh, close)</text><text x="216" y="175" font-size="10">no duel action sent</text>
+<rect x="320" y="125" width="170" height="62" rx="6" fill="#fbf3ec" stroke="#b3541e"/><text x="405" y="145">Next /api/init (not peek):</text><text x="405" y="160">marker == run length</text><text x="405" y="175" font-size="10">append empty duel action</text>
+<rect x="520" y="125" width="172" height="62" rx="6" fill="#fbf3ec" stroke="#b3541e"/><text x="606" y="145">Empty moves are a loss in</text><text x="606" y="160">every duel; run saved,</text><text x="606" y="175">marker cleared, forfeited=true</text></g>
+<g stroke="#333" fill="none" stroke-width="1.3" marker-end="url(#e)"><path d="M126 43 H148"/><path d="M282 43 H304"/><path d="M424 43 H446"/><path d="M566 43 H588"/><path d="M366 66 V120" stroke-dasharray="4 3"/><path d="M282 156 H318"/><path d="M490 156 H518"/></g>
+<text x="372" y="100" font-size="10">leaves instead</text>
+</svg>
+<div class="cap">Figure 5. A duel and the rule for leaving one.</div></div>
+<p>If the <code>duel-start</code> call fails or takes over 4 seconds, the duel still opens, so a bad connection is not punished. In that case the first return only records the marker; a second return counts it as lost. This is a deliberate trade-off (section 8).</p>
+<h2>4.5 Friends mode (client only)</h2>
+<ol>
+<li>The player picks 2 to 5 players: Player 1 to Player 5 with fixed colours and numbers.</li>
+<li>Each seat reads the day's dice list from a different start (<code>seatBoard</code> rotates by <code>seat * 97 % length</code>; seat 0 is the daily sequence), so players do not roll identical numbers.</li>
+<li><code>advance</code> hands the turn on; players who finished are skipped; the round in which someone escapes is the last one, so everyone gets the same number of turns.</li>
+<li><code>rankParty</code> orders by rolls, then duels won, then fewer grabs; ties are shown as ties. <code>partyShareText</code> makes a comment line.</li>
+<li>Nothing is sent to the server; a refresh ends the group game.</li>
+</ol>
+<h2>4.6 Client scenes</h2>
+<table>
+<tr><th>Scene</th><th>Trigger</th><th>Behaviour</th></tr>
+<tr><td>Opening (<code>Intro.tsx</code>)</td><td>Every time the game opens; skipped under reduced motion; tap, Escape, Enter or Space skips</td><td>About 8.6 s then fade. Four ghosts (red, blue, yellow, white) walk to a haunted house; the white one unrolls the real daily board and throws a decorative die onto it. A woman's voice welcomes the player.</td></tr>
+<tr><td>Ghost bite (<code>Devour</code>)</td><td>Losing a duel</td><td>Ghost lunges over the hallway view (full screen on phones), then drags the flame back tile by tile.</td></tr>
+<tr><td>Ghost shove (<code>Pusher</code>)</td><td>Ladder or loss</td><td>A ghost shoves the flame up a drawn ladder or back down.</td></tr>
+<tr><td>Idle ghost (<code>IdleGhost</code>)</td><td>25 s with no input while waiting for a move</td><td>Big ghost floats up for 9 s with a speech bubble and a spoken line, repeats while idle, any input dismisses it.</td></tr>
+<tr><td>Escape party (<code>Celebration</code>)</td><td><code>finish</code> event</td><td>About 4 s of canvas fireworks and paper scraps and a dancing ghost; seat colour in Friends mode; still picture under reduced motion.</td></tr>
+</table>
+<div class="fig">
+<svg viewBox="0 0 700 150" width="700" font-family="Liberation Sans, Arial" font-size="10.5">
+<rect x="20" y="40" width="660" height="28" fill="#f5f2fa" stroke="#d9d4e4"/>
+<g fill="#5b2a86" opacity=".85"><rect x="20" y="40" width="48" height="28"/><rect x="68" y="40" width="270" height="28" opacity=".45"/><rect x="338" y="40" width="60" height="28" opacity=".7"/><rect x="398" y="40" width="127" height="28" opacity=".45"/><rect x="525" y="40" width="68" height="28" opacity=".7"/><rect x="593" y="40" width="87" height="28" opacity=".3"/></g>
+<g font-size="10" text-anchor="middle"><text x="44" y="34">0.0</text><text x="150" y="34">0.7 welcome</text><text x="345" y="34">4.1 line 2</text><text x="462" y="34">4.9 unroll</text><text x="560" y="34">5.6 throw</text><text x="636" y="34">6.65 chime</text></g>
+<g font-size="10"><text x="20" y="92">0 s: wind. 1.3 to 2.5 s: three wails. 2.85 s: thunder. 3.2 s: door creak.</text>
+<text x="20" y="108">0.7 s: "Welcome to Qubro Haunted Board". 4.1 s: "Roll the dice, escape, if you can."</text>
+<text x="20" y="124">4.9 s: board unrolls. 5.45 s: arm swing. 5.6 s: die in flight, bounces, lands (value 6, decorative). 7.9 s: fade out, game starts (8.6 s).</text></g>
+</svg>
+<div class="cap">Figure 6. Opening timeline (timers in <code>Intro.tsx</code>, keyframes in <code>index.css</code>).</div></div>
+<h1>5. Domain logic</h1>
+<h2>5.1 Daily board generation (<code>dailyGenerator.ts</code>)</h2>
+<p><code>generateBoard(date)</code> is a pure function of the UTC date string. The seed is <code>hashString("qubro-haunted-house:" + date)</code> (FNV-1a). The salt keeps the project's original id on purpose and must never change, or every board would change. A Mulberry32 PRNG supplies all randomness, so the same date gives the same board on any machine, in the browser or on the server.</p>
+<table>
+<tr><th>Element</th><th>Value</th><th>Rule</th></tr>
+<tr><td>Board</td><td>64 tiles, 8x8, snaking from bottom-left</td><td><code>BOARD_SIZE = 64</code></td></tr>
+<tr><td>Ladders</td><td>6</td><td>Rise 8 to 20 tiles; never land on 64</td></tr>
+<tr><td>Ghost hands</td><td>8 to 9</td><td>Fall 8 to 22 tiles</td></tr>
+<tr><td>Chests</td><td>5</td><td>Optional duel, one offer per chest per run</td></tr>
+<tr><td>Cobwebs</td><td>4</td><td>Lose the duel: next roll halved, rounded up</td></tr>
+<tr><td>Bone traps</td><td>3</td><td>Lose the duel: fall back 4 tiles</td></tr>
+<tr><td>Ambushes</td><td>3</td><td>Duel cannot be skipped; lose: back 6 tiles</td></tr>
+<tr><td>Dice</td><td>400 values, 1 to 6</td><td>Own PRNG stream (<code>seed ^ 0xd1ce5eed</code>); roll number N uses <code>dice[N-1]</code></td></tr>
+<tr><td>Duel seeds</td><td>16</td><td>Own PRNG stream (<code>seed ^ 0x0ddba11</code>); duel number N uses <code>seeds[N mod 16]</code></td></tr>
+<tr><td>Theme</td><td>Stair Shadows, Attic Haunt or Cellar Claws</td><td>Chosen from <code>seed ^ 0x7e3a11</code>; affects the 3D hallway look only</td></tr>
+</table>
+<h3>Acceptance test for a candidate layout</h3>
+<ol>
+<li>Build a candidate with an attempt-specific PRNG (<code>seed + attempt * 0x9e3779b1</code>).</li>
+<li>Breadth-first search over all die results proves tile 64 is reachable; minimum rolls (with perfect dice) must be 4 to 14.</li>
+<li>Simulate "par": always roll, skip every chest, hold no charm, every hazard hits, ambushes won. Par with the day's real dice must be 11 to 36.</li>
+<li>Up to 1,000 attempts; otherwise the function throws. A test checks 3,650 consecutive days.</li>
+</ol>
+<p><b>Day number:</b> <code>dayNumberOf(date)</code> counts days since <code>FIRST_DAY</code> (currently <code>2026-11-23</code>, so a post made on 3 December shows #11). The post title is <code>Qubro Haunted Board #N (YYYY-MM-DD)</code>.</p>
+<h2>5.2 Rule engine (<code>game.ts</code>)</h2>
+<h3>State</h3>
+<table>
+<tr><th>Field</th><th>Meaning</th></tr>
+<tr><td><code>pos</code>, <code>rolls</code></td><td>Current tile; rolls used (also the index of the next die)</td></tr>
+<tr><td><code>charms</code></td><td>Ghost-proof charms held, maximum 2 (<code>MAX_CHARMS</code>)</td></tr>
+<tr><td><code>phase</code></td><td><code>roll</code>, <code>ghost</code>, <code>treasure</code>, <code>duel</code>, <code>done</code></td></tr>
+<tr><td><code>pending</code></td><td>Open decision: tile, destination, source (chest, ambush, ghost, web, trap)</td></tr>
+<tr><td><code>treasuresUsed</code>, <code>ambushesUsed</code></td><td>Resolved chest and ambush tiles (one fight each per run)</td></tr>
+<tr><td><code>webbed</code></td><td>Next roll is halved</td></tr>
+<tr><td><code>duelsPlayed</code>, <code>duelsWon</code>, <code>guardDuels</code></td><td>Counters; <code>guardDuels</code> decides which of the three guard duels comes next</td></tr>
+<tr><td><code>skipped</code>, <code>grabs</code>, <code>charmsUsed</code></td><td>Statistics</td></tr>
+</table>
+<h3>Actions</h3>
+<table>
+<tr><th>Action</th><th>Allowed in</th><th>Effect</th></tr>
+<tr><td><code>{k:'roll'}</code></td><td>roll</td><td>Takes <code>dice[rolls]</code> (halved and rounded up if webbed), moves, resolves the landing</td></tr>
+<tr><td><code>{k:'ghost', useCharm}</code></td><td>ghost</td><td>Charm: block the hand, no duel. Otherwise start Grave Grip</td></tr>
+<tr><td><code>{k:'treasure', accept}</code></td><td>treasure</td><td>Accept: phase duel. Skip: chest marked used, counted</td></tr>
+<tr><td><code>{k:'duel', moves, reward}</code></td><td>duel</td><td>Judges the moves; applies reward or penalty</td></tr>
+</table>
+<p><code>applyAction(board, state, action)</code> is pure: it copies the state, returns the new state and a list of events (<code>roll</code>, <code>ladder</code>, <code>ghostGrab</code>, <code>duelWin</code>, <code>finish</code>, ...). The client animates from the events. Any action that does not fit the phase throws <code>IllegalActionError</code>.</p>
+<h3>Outcomes of a duel</h3>
+<table>
+<tr><th>Source</th><th>Win</th><th>Lose</th></tr>
+<tr><td>Chest</td><td>Choose a charm (max 2) or 2 free steps (the steps may land on a ladder or hazard, but never open a chest or ambush)</td><td>Back 2 tiles, no tile effect</td></tr>
+<tr><td>Ambush</td><td>Stay put, no prize</td><td>Back 6 tiles</td></tr>
+<tr><td>Ghost hand</td><td>Stay on the tile</td><td>Dragged to the hand's destination; counts as a grab</td></tr>
+<tr><td>Cobweb</td><td>Escape</td><td>Next roll halved</td></tr>
+<tr><td>Bone trap</td><td>Escape</td><td>Fall back 4 tiles</td></tr>
+</table>
+<h3>Replay and helpers</h3>
+<ul>
+<li><code>replayRun(board, actions)</code> applies every action from the initial state and returns either the final state and stats or the failing index and error. It rejects lists over <code>MAX_ACTIONS = 1200</code> and any action after <code>done</code>.</li>
+<li><code>startsWith(longer, shorter)</code> compares two action lists item by item (used for "continues the saved run").</li>
+<li><code>FORFEIT_ACTION</code> is a duel action with no moves, which every duel judges as a loss.</li>
+<li><code>turnPath(board, actions)</code> returns the tile after each roll; this is the only run data shown as the ghost.</li>
+<li><code>leaderboardScore(stats)</code> and <code>shareText(board, stats)</code> (section 5.5).</li>
+</ul>
+<h2>5.3 The six duels (<code>duel.ts</code>)</h2>
+<p>Which duel a fight uses: ghost hand = Grave Grip, cobweb = Cut the Web, bone trap = Skull Shuffle; chests and ambushes cycle through the three guard duels by <code>(boardSeed + guardDuels) mod 3</code>. Every pattern is generated from the day's duel seed, so all players face the same pattern. A move is <code>{t, at?}</code>: <code>t</code> milliseconds since the duel began, <code>at</code> the place tapped.</p>
+<table>
+<tr><th>Duel</th><th>Used for</th><th>Win condition</th><th>Limit</th><th>Judging details</th></tr>
+<tr><td>Graveyard Shoot</td><td>Chest, ambush</td><td>Banish 4 of 6 ghosts, 6 bullets, 9 graves</td><td>7.5 s</td><td>A tap counts when the grave matches a ghost visible at that time (<code>from + 120 ms</code> reaction minimum until <code>to</code>)</td></tr>
+<tr><td>Wheel of Souls</td><td>Chest, ambush</td><td>2 of 3 knives hit the marked zone</td><td>8 s</td><td>Wheel angle is a function of time (speed and wobble from the seed); hit tolerance 26 degrees; 350 ms reload; first tap not before 150 ms</td></tr>
+<tr><td>Seance Candles</td><td>Chest, ambush</td><td>Repeat a 4-flame order from 5 candles; one mistake loses</td><td>10 s</td><td>Taps count only after the show ends; 100 ms gap</td></tr>
+<tr><td>Grave Grip</td><td>Ghost hand</td><td>16 pulls alternating left and right</td><td>5 s</td><td>A tap on the same hand as the last is ignored; 70 ms gap</td></tr>
+<tr><td>Cut the Web</td><td>Cobweb</td><td>Cut knots 1 to 6 in order; second slip loses</td><td>7 s</td><td>9 cells, 2 lives; 90 ms gap</td></tr>
+<tr><td>Skull Shuffle</td><td>Bone trap</td><td>Follow the key skull through 7 swaps and pick it</td><td>8.5 s</td><td>Exactly one guess, accepted only after the shuffle ends</td></tr>
+</table>
+<p><code>movesAreWellFormed</code> checks every move list before judging: an array of at most 24 moves, finite non-decreasing times within the duel's limit, and an integer place in range for duels that use places. <code>judgeDuel</code> is the single function used by the browser (to show the verdict) and the server (to decide it). A fixed test-move helper (<code>testMoves.ts</code>) produces winning move lists so tests can prove every duel is winnable and that doing nothing loses.</p>
+<h2>5.4 Run statistics</h2>
+<p><code>RunStats</code> = rolls, duelsPlayed, duelsWon, skipped, grabs, charmsUsed. The server computes them itself from the replay.</p>
+<h2>5.5 Scoring, leaderboard and share text</h2>
+<ul>
+<li><b>Order:</b> fewest rolls, then more duels won, then fewer ghost grabs.</li>
+<li><b>Stored score</b> (lower is better): <code>rolls*10000 + (99 - duelsWon)*100 + grabs</code>. Rows are decoded back from the score, so no second lookup is needed.</li>
+<li><b>One ranked run per day:</b> the first valid finish is written with <code>hSetNX</code>; later finishes show the official first result.</li>
+<li><b>Share text:</b> for example <code>Qubro Haunted Board #3 | 12 Rolls | 2/2 Ghost Duels | 0 Ghost Grabs</code>.</li>
+</ul>
+<h2>5.6 Streaks</h2>
+<p>A streak changes only when the player finishes <b>today's</b> (UTC) board with a scored run: yesterday's last date adds 1, a gap resets to 1, a repeat the same day does nothing. Older boards never change a streak. When read, a streak whose last day is older than yesterday is shown as 0.</p>
+
+<h1>6. Server design</h1>
+<h2>6.1 Process and routing</h2>
+<p><code>src/server/index.ts</code> builds one Hono app: <code>/api</code> (game routes) and <code>/internal</code> (<code>/menu</code>, <code>/scheduler</code>, <code>/triggers</code>), served through <code>createServer</code> and <code>getServerPort</code> from <code>@devvit/web/server</code>. It is bundled to <code>dist/server/index.cjs</code>.</p>
+<h2>6.2 Endpoints</h2>
+<table>
+<tr><th>Route</th><th>Input</th><th>Checks</th><th>Writes</th><th>Returns</th></tr>
+<tr><td><code>GET /api/init</code></td><td>none (<code>?peek=1</code> from the splash)</td><td>Date from post data, fallback today</td><td>Duel marker or a forfeit action when resuming a left duel (not on peek)</td><td><code>InitResponse</code></td></tr>
+<tr><td><code>POST /api/progress</code></td><td><code>{date, actions}</code></td><td>Valid date; legal replay; continues saved run</td><td>Saved run; clears marker when the duel was played</td><td><code>{ok:true}</code></td></tr>
+<tr><td><code>POST /api/duel-start</code></td><td><code>{date, actions}</code></td><td>Legal replay; ends at a duel; continues saved run</td><td>Saved run; duel marker</td><td><code>{ok:true}</code></td></tr>
+<tr><td><code>POST /api/complete</code></td><td><code>{date, actions}</code></td><td>Legal replay; phase done; (first finish) continues saved run</td><td>Result, leaderboard, totals, ghost, streak</td><td><code>CompleteResponse</code></td></tr>
+<tr><td><code>POST /internal/menu/post-create</code></td><td>moderator click</td><td>Menu location: subreddit, moderators only</td><td>Today's post (idempotent)</td><td>Navigate or toast</td></tr>
+<tr><td><code>POST /internal/menu/post-create-new</code></td><td>moderator click</td><td>As above</td><td>Always a new post for today</td><td>Navigate or toast</td></tr>
+<tr><td><code>POST /internal/scheduler/daily-post</code></td><td>cron</td><td>none</td><td>Today's post</td><td>status</td></tr>
+<tr><td><code>POST /internal/triggers/on-app-install</code></td><td>install</td><td>none</td><td>Today's post</td><td>status message</td></tr>
+</table>
+<h3>Error model</h3>
+<p>Errors are <code>{"status":"error","message":string}</code>: <b>400</b> invalid JSON, date or run (message includes the failing step index), <b>401</b> reserved, <b>409</b> the run does not continue the saved run, <b>500</b> storage failure on load or finish. Logged-out viewers get <code>ok</code> from progress and duel-start without storing anything, and an unranked finished report from complete.</p>
+<h2>6.3 Validation pipeline for a submitted run</h2>
+<ol>
+<li>Parse the body; reject non-JSON.</li>
+<li><code>validBoardDate</code>: matches <code>YYYY-MM-DD</code>, is a real calendar date, is not before <code>FIRST_DAY</code> and is not in the future (UTC).</li>
+<li>Regenerate the board from the date (the client's copy of the board is never accepted).</li>
+<li><code>replayRun</code>: every action legal in its phase, at most 1,200 actions, nothing after <code>done</code>, duel moves well-formed, dice and duel seeds from the server's board.</li>
+<li>Endpoint-specific checks (phase must be duel or done).</li>
+<li>Compare with the saved run: <code>startsWith(saved, submitted)</code> means a stale repeat (ignored); <code>startsWith(submitted, saved)</code> means a valid continuation (saved); anything else is 409.</li>
+<li>Statistics, score and rank are computed on the server.</li>
+</ol>
+<h2>6.4 Idempotency and concurrency</h2>
+<table>
+<tr><th>Operation</th><th>Mechanism</th></tr>
+<tr><td>One ranked result per player per day</td><td><code>hSetNX res:{date}</code>; only a returned 1 triggers the leaderboard write and extras</td></tr>
+<tr><td>One daily post</td><td><code>SET NX daily:{date}:post = pending</code>; claim released if posting fails</td></tr>
+<tr><td>Totals</td><td><code>hIncrBy</code> (atomic) only on a scored finish</td></tr>
+<tr><td>Ghost</td><td>Stored only when the finisher is rank 1 after being ranked; best effort</td></tr>
+<tr><td>Two tabs, different paths</td><td>The second save is refused with 409 once the first has saved</td></tr>
+</table>
+<p>The totals and ghost writes are wrapped so that a failure is logged and never turns a valid finish into an error.</p>
+<h2>6.5 Data model (Redis)</h2>
+<table>
+<tr><th>Key</th><th>Type</th><th>Content</th><th>Expiry</th></tr>
+<tr><td><code>lb:{date}</code></td><td>sorted set</td><td>member = Reddit username, score as in 5.5</td><td>none</td></tr>
+<tr><td><code>res:{date}</code></td><td>hash</td><td>username to <code>RunStats</code> JSON (the scored run)</td><td>none</td></tr>
+<tr><td><code>run:{date}:{user}</code></td><td>string</td><td>JSON action list of the run in progress</td><td>3 days</td></tr>
+<tr><td><code>duel:{date}:{user}</code></td><td>string</td><td>Run length at which an unfinished duel opened</td><td>3 days</td></tr>
+<tr><td><code>ghost:{date}</code></td><td>string</td><td><code>{name, rolls, path}</code>: tile path only, never taps</td><td>30 days</td></tr>
+<tr><td><code>stats:{date}</code></td><td>hash</td><td>escaped, grabs, duelsPlayed, duelsWon</td><td>none</td></tr>
+<tr><td><code>streak:{user}</code></td><td>hash</td><td>current, best, last (date)</td><td>none</td></tr>
+<tr><td><code>daily:{date}:post</code></td><td>string</td><td><code>pending</code> then the post id</td><td>none</td></tr>
+</table>
+<p>Devvit Redis is intended to be scoped per app installation (not verified here), so each subreddit would have its own data. Keys are namespaced by date so one day never touches another.</p>
+<h2>6.6 Time handling</h2>
+<p><code>core/time.ts</code>: <code>todayUtc</code>, <code>secondsToNextBoard</code> (drives the countdown), <code>addDays</code>, and <code>validBoardDate</code>. All day logic is UTC; the board changes at 00:00 UTC, which is 08:00 in Malaysia.</p>
+<h1>7. Client design</h1>
+<h2>7.1 Component map</h2>
+<table>
+<tr><th>Component</th><th>Role</th></tr>
+<tr><td><code>splash.tsx</code></td><td>Inline card: day number, escapes today, streak, one button (Enter the board, Continue my run or See my report). Uses <code>peekInit</code>.</td></tr>
+<tr><td><code>game.tsx</code>, <code>App.tsx</code></td><td>Expanded game shell: loader and error state with Try again, header, board, hallway, action panel, sheets, scenes.</td></tr>
+<tr><td><code>useGame.ts</code></td><td>The game hook: state, actions list, animation pipeline, saving, finishing, practice mode, Friends mode, scene triggers.</td></tr>
+<tr><td><code>Board2D.tsx</code>, <code>icons.tsx</code></td><td>The 8x8 board with ladder, hand, chest, web, jaw and ambush icons, runes (snake, eye, moon, warning), flame token and the ghost flame.</td></tr>
+<tr><td><code>HouseView.tsx</code>, <code>scene3d.ts</code></td><td>Lazy Three.js hallway that reacts to events (door, chest, lights); falls back to 2D.</td></tr>
+<tr><td><code>Dice3D.tsx</code></td><td>CSS 3D die thrown, bounced and landing on the rolled number; tinted per player in Friends mode.</td></tr>
+<tr><td><code>DuelOverlay.tsx</code> (420 lines)</td><td>All six duels: rules card, Begin button, timer, input handling, verdict. Uses the shared patterns and <code>judgeDuel</code>.</td></tr>
+<tr><td><code>Devour.tsx</code>, <code>Pusher.tsx</code></td><td>Ghost bite scene and ghost shove with a drawn ladder.</td></tr>
+<tr><td><code>Intro.tsx</code>, <code>Celebration.tsx</code>, <code>IdleGhost.tsx</code></td><td>Opening film, escape party, idle nag (section 4.6).</td></tr>
+<tr><td><code>ResultSheet.tsx</code>, <code>HowToSheet.tsx</code>, <code>PartySheets.tsx</code></td><td>Report with rank, top 10, streak and Copy for comment; first-visit help; Friends setup and result.</td></tr>
+<tr><td><code>TestLab.tsx</code></td><td>Developer tool shown only on <code>localhost</code>/<code>127.0.0.1</code>: replay any duel, die, sound, opening, idle ghost, victory party. Never calls the server.</td></tr>
+<tr><td><code>sound.ts</code> (716 lines)</td><td>Web Audio engine and speech (section 7.4).</td></tr>
+<tr><td><code>platform.ts</code></td><td>Devvit bridge with browser fallbacks; preferences and reduced-motion check.</td></tr>
+</table>
+<h2>7.2 State and data flow in <code>useGame</code></h2>
+<ul>
+<li><b>Source of truth:</b> <code>state</code> (a <code>GameState</code>) and <code>actions</code> (the list sent to the server). Both come from the same <code>applyAction</code> used on the server.</li>
+<li><b>Restore:</b> on load, <code>savedActions</code> from <code>/api/init</code> is replayed locally to rebuild the state, so a refresh resumes the run.</li>
+<li><b>Act:</b> an action is applied locally, events are animated step by step (die, walking, bite, shove), then progress is saved fire-and-forget. A failed progress save never blocks play; the full list is sent again on the next save and at completion.</li>
+<li><b>Finish:</b> on <code>finish</code> the hook starts the escape party (about 4.2 s) and calls <code>/api/complete</code> with the full list; save errors show a retry button and the run stays on screen.</li>
+<li><b>Practice:</b> after the ranked run, Practice replays freely and never calls the server.</li>
+<li><b>Seat:</b> in Friends mode <code>seatBoard(board, seat)</code> gives each player a rotated copy of the dice.</li>
+<li>The API client (<code>api.ts</code>) uses a 15 s timeout, 4 s for duel-start, and surfaces the server's error message.</li>
+</ul>
+<h2>7.3 Rendering and performance</h2>
+<ul>
+<li>The inline splash has no 3D and no sound; the game loads Three.js as a separate lazy chunk (about 539 kB). The main game chunk is about 100 kB plus React (about 229 kB).</li>
+<li>A frame-rate guard (under 18 fps twice) or missing WebGL switches to the 2D board automatically (Low-GFX). Players can also toggle Low-GFX.</li>
+<li>The opening, party and idle ghost use SVG, CSS keyframes and a capped-pixel-ratio canvas, with no libraries.</li>
+<li>No external fonts, images, audio or network calls; the atmosphere is CSS gradients and animation.</li>
+<li>Reduced motion: flicker, shake, colour washes, the opening, the bite and the shove are skipped or shortened; waits are capped to 30 ms.</li>
+</ul>
+<h2>7.4 Sound and speech (<code>sound.ts</code>)</h2>
+<table>
+<tr><th>Part</th><th>Details</th></tr>
+<tr><td>Engine</td><td>One <code>AudioContext</code>; oscillators, filtered noise, a generated reverb impulse and a compressor. Helpers <code>hiss</code>, <code>tone</code>, <code>bell</code>, <code>thud</code>, <code>moan</code>. Starts after the first tap; pauses when the tab is hidden; mute silences everything.</td></tr>
+<tr><td>Ambience</td><td>Dread bed: drone, wind, random creaks, whispers, cold bells, knocks; heartbeat in duels.</td></tr>
+<tr><td>Effects (<code>sfx</code>)</td><td>roll, footsteps, shriek, chest and door creak, <code>cheer</code>, <code>gust</code>, <code>wail</code>, <code>thunder</code>, <code>creak</code>, <code>unroll</code>, <code>chime</code>, <code>rise</code>, duel sounds.</td></tr>
+<tr><td><code>voice.say</code></td><td>Idle ghost line: low male-leaning English voice; falls back to a synthesised <code>moan()</code>.</td></tr>
+<tr><td><code>voice.narrate</code></td><td>Opening lines: on-device English female voice (Victoria, Samantha, Karen, Moira, Tessa, Fiona and similar), low pitch, slow rate; silent if none.</td></tr>
+<tr><td>On-device only</td><td>Only voices with <code>localService</code> are used, so no network voice is ever used. The voice list loads lazily, so the first line waits for <code>voiceschanged</code> or 0.8 s.</td></tr>
+<tr><td>Autoplay</td><td><code>unlockAudio()</code> races <code>ctx.resume()</code> against 250 ms. If the context is still not running (typical in Safari), the opening shows a "Tap to enter" gate, and that tap starts both sound and show.</td></tr>
+</table>
+<h2>7.5 Accessibility and comfort</h2>
+<ul>
+<li>Mute button, Low-GFX toggle, reduced-motion support (system setting).</li>
+<li>Tiles use icons as well as colour; Friends players have numbers as well as colours.</li>
+<li>Buttons are labelled; dialogs trap focus on the primary button; large touch targets.</li>
+<li>The opening can be skipped by tap or key; the idle ghost is dismissed by any input.</li>
+</ul>
+<h2>7.6 Browser storage and content rules</h2>
+<p>Only three optional preferences are kept in <code>localStorage</code>: <code>qubro:seenhelp</code>, <code>qubro:lowgfx</code>, <code>qubro:muted</code>. The game works without them. The game has no free-text input: no typed names, no Hall of Fame. Player identity is always the Reddit username from the platform. The board uses no religious symbols (the grave marker is a snake). Graveyard-duel tombstones carry the text "RIP"; this was noted and left unchanged.</p>
+
+<h1>8. Integrity and security model</h1>
+<h2>8.1 Threats and controls</h2>
+<table>
+<tr><th>Threat</th><th>Control</th><th>Residual risk</th></tr>
+<tr><td>Fake score or result</td><td>Client sends actions only; server regenerates the board, replays and computes stats</td><td>None for scores themselves</td></tr>
+<tr><td>Illegal moves, oversized or malformed payloads</td><td>Phase-checked actions; at most 1,200 actions and 24 moves per duel; shape checks; 400 on failure</td><td>None known</td></tr>
+<tr><td>Previewing future dice</td><td>Future and pre-launch dates refused</td><td>The 400 dice of the current day are sent to the client</td></tr>
+<tr><td>Rewind a bad run and retry</td><td>Saves and finish must continue the saved run (409 otherwise); stale shorter saves ignored</td><td>A run whose saves never reached the server can still be submitted whole</td></tr>
+<tr><td>Refresh to retry a duel</td><td>Duel marker plus forfeit action on next open</td><td>A modified client that never calls duel-start is not stopped; poor connection gives one grace return</td></tr>
+<tr><td>Duplicate ranking</td><td><code>hSetNX</code> per player per day</td><td>None</td></tr>
+<tr><td>Automated play of duels</td><td>Minimum tap gaps and reaction times in <code>judgeDuel</code></td><td>The server cannot prove a human tapped; a modified client could compute winning taps</td></tr>
+<tr><td>Copying a winning duel from the ghost</td><td>The ghost holds the tile path only, built server-side</td><td>A cheater at rank 1 would also become the ghost</td></tr>
+<tr><td>Double posts</td><td>Redis claim; claim released on failure</td><td>The forced menu item can intentionally add one</td></tr>
+<tr><td>Open endpoints</td><td>Only Devvit routes; platform supplies the user; moderator menu limited to moderators</td><td>Internal route protection relies on Devvit</td></tr>
+<tr><td>Secrets</td><td>None in the project; no external services</td><td>None</td></tr>
+</table>
+<h2>8.2 Fairness of daily content</h2>
+<p>Every board is checked for solvability, minimum rolls (4 to 14) and par (11 to 36). Tests cover 3,650 consecutive days, plus a "game is deterministic, winnable and lost by doing nothing" test over all six duels and 400 random complete runs replayed to identical results.</p>
+
+<h1>9. Privacy and compliance summary</h1>
+<table>
+<tr><th>Item</th><th>Stored</th><th>Retention</th></tr>
+<tr><td>Reddit username (leaderboard, result, ghost)</td><td>Yes, from <code>context.username</code></td><td>Until the app is removed or deletion is requested</td></tr>
+<tr><td>Action log for the day</td><td>Yes (rolls, choices, duel tap times)</td><td>3 days for in-progress; finished results stay</td></tr>
+<tr><td>Open duel marker</td><td>A number</td><td>3 days</td></tr>
+<tr><td>Streak</td><td>current, best, last date</td><td>Until removal</td></tr>
+<tr><td>Ghost</td><td>Tile path, username, rolls</td><td>30 days per day key</td></tr>
+<tr><td>Daily totals, post claim</td><td>Counts, post id; no personal data</td><td>Until removal</td></tr>
+<tr><td>Friends mode</td><td>Browser only, never sent</td><td>Gone on refresh</td></tr>
+<tr><td>Voice</td><td>On-device speech synthesis; nothing recorded or sent</td><td>None</td></tr>
+</table>
+<p>No ads, analytics, tracking, cookies of its own, external network requests, emails, real names or payments. The public leaderboard shows <code>u/username</code>, rolls, duels won and grabs for the day's top 10. Requests to change or delete data go to the developer contact in <code>PRIVACY.md</code> (the contact placeholder must be filled before submission). The app follows Reddit's Developer Terms and Devvit rules and makes no claim of certification by Reddit. Details: <code>PRIVACY.md</code>, <code>COMPLIANCE.public.md</code>.</p>
+
+<h1>10. Quality: tests and verification</h1>
+<h2>10.1 Automated tests (100, Vitest)</h2>
+<table>
+<tr><th>File</th><th>Tests</th><th>Covers</th></tr>
+<tr><td><code>generator.test.ts</code></td><td>9</td><td>PRNG determinism, date numbering, layout, 3,650 days valid and playable and different day to day</td></tr>
+<tr><td><code>game.test.ts</code></td><td>37</td><td>Moves, ladders, ghosts and charms, cobwebs, traps, ambushes, chests, rewards and penalties, hazard duels, the six duels (deterministic, winnable, lost by doing nothing), 400 random runs replayed, par run, tampering rejected, scoring order, share text</td></tr>
+<tr><td><code>party.test.ts</code></td><td>15</td><td>Friends mode: per-seat dice, labels and colours, turn order, final round, ranking and ties, comment text</td></tr>
+<tr><td><code>api.test.ts</code></td><td>39</td><td>init, complete, progress, duel-start, rewind refusal, duel forfeit, streaks, totals, ghost, logged-out viewers, idempotent posting (Redis is an in-memory mock)</td></tr>
+</table>
+<h2>10.2 Gates</h2>
+<p><code>./run.sh check</code> runs the type check, lint, tests, build and a placeholder scan. <code>tools/verify-docs.mjs</code> checks that documents agree with code (versions, slug, links, test count, devvit.json claims, dependency credits, secrets). <code>npm run check:final</code> additionally fails while any <code>[FILL:...]</code> placeholder remains.</p>
+<h2>10.3 Browser checks</h2>
+<p>Headless Chromium at phone size was used for screenshots and for frame captures of the opening (including the die throw) and a played run, with no console errors. Sound and speech cannot be heard in headless tests; a fake voice list and a stubbed audio state were used to test the voice path and the "Tap to enter" gate.</p>
+
+<h1>11. Build, configuration, deployment and operations</h1>
+<h2>11.1 Commands</h2>
+<table>
+<tr><th>Command</th><th>Does</th></tr>
+<tr><td><code>./run.sh</code></td><td>Stop old services, build, start the local preview (simulated login and leaderboard, not Reddit)</td></tr>
+<tr><td><code>./run.sh check</code></td><td>Type check, lint, 100 tests, build, placeholder scan</td></tr>
+<tr><td><code>./run.sh dev</code></td><td><code>devvit playtest</code> on a test subreddit</td></tr>
+<tr><td><code>./run.sh deploy</code></td><td>Checks, then <code>devvit upload</code></td></tr>
+<tr><td><code>npm run bump -- "message"</code></td><td>Whole-number version bump in package.json, lock, manifest, README and a CHANGES entry</td></tr>
+<tr><td><code>npm run fill</code>, <code>npm run check:final</code></td><td>Fill submission placeholders from <code>submission.config.json</code>, then verify none remain</td></tr>
+</table>
+<h2>11.2 <code>devvit.json</code></h2>
+<p>Name <code>qubro-haunted-board</code>; post entrypoints <code>default</code> (<code>splash.html</code>, regular height) and <code>game</code> (<code>game.html</code>); server <code>dist/server/index.cjs</code>; permission <code>redis: true</code> only; two moderator menu items; scheduler task <code>daily-post</code> with cron <code>0 0 * * *</code>; trigger <code>onAppInstall</code>. No HTTP fetch permission is requested because the app makes no external requests.</p>
+<h2>11.3 Deployment flow</h2>
+<ol>
+<li><code>npx devvit login</code> on the developer's computer (the token is stored locally).</li>
+<li><code>./run.sh deploy</code>: checks, then <code>devvit upload</code>. Devvit builds the web assets, bumps its own upload counter (for example 0.0.8) and uploads.</li>
+<li>If the app is already installed on the test subreddit, the CLI warns that it cannot install it a second time; this is not a failure. Confirm that the installation runs the new version from the app page and by opening a post.</li>
+<li>Make the test subreddit public with fewer than 200 members, create a post (menu item or wait for 00:00 UTC) and test inside the Reddit app on a phone.</li>
+</ol>
+<p>Two version numbers exist: the project version (35.0.0, in <code>package.json</code> and the docs) and Devvit's own upload counter (0.0.x).</p>
+<h2>11.4 Operations runbook</h2>
+<table>
+<tr><th>Situation</th><th>Action</th></tr>
+<tr><td>No post appeared at 00:00 UTC</td><td>Moderator menu: Create today's Qubro Haunted Board post (idempotent). Check scheduler logs on the developer page.</td></tr>
+<tr><td>Post was deleted by mistake</td><td>Use "Create a NEW ... post" (forced); the day's data in Redis is unaffected.</td></tr>
+<tr><td>Wrong day numbers</td><td><code>FIRST_DAY</code> in <code>src/shared/dailyGenerator.ts</code> (currently 2026-11-23); changing it changes numbers and titles, never boards.</td></tr>
+<tr><td>A player asks for deletion</td><td>Delete their keys (<code>res</code>, <code>lb</code>, <code>run</code>, <code>duel</code>, <code>streak</code>, <code>ghost</code> if theirs) and answer at the contact given in <code>PRIVACY.md</code>.</td></tr>
+<tr><td>Board looks wrong or the game will not load</td><td>Try again button; check the server logs for <code>init failed</code>; the generator is deterministic, so compare with a local run for the same date.</td></tr>
+</table>
+<p><b>Must not change:</b> the seed salt <code>qubro-haunted-house:{date}</code> in <code>dailyGenerator.ts</code> (it would change every board and invalidate saved runs).</p>
+
+<h1>12. Known limits and not yet verified</h1>
+<h2>12.1 Design limits</h2>
+<ul>
+<li>The server cannot prove a human performed a duel; a modified client could compute winning taps.</li>
+<li>Duel-leaving protection depends on the client calling <code>/api/duel-start</code>; a modified client that skips it, or that never sends progress and submits only a finished run, is not stopped.</li>
+<li>The best run becomes the ghost; a cheater at rank 1 would be copied by it.</li>
+<li>An older day's post can still be finished and ranked on that day's board (streaks are not affected).</li>
+<li>Friends mode is local, unranked and lost on refresh.</li>
+<li>No comment posting, flair or snoovatars; no multi-subreddit leaderboard; no in-app report button.</li>
+</ul>
+<h2>12.2 Not verified (honest list)</h2>
+<ul>
+<li>Behaviour inside the real Reddit app on physical phones and in the desktop Reddit web view.</li>
+<li>The first live 00:00 UTC scheduled post.</li>
+<li>How the synthesised sounds and spoken voices actually sound on real devices; the Safari "Tap to enter" screen is only simulated.</li>
+<li>Real Redis latency and leaderboard behaviour under load; per-installation Redis isolation.</li>
+<li>Frame rate on low-end phones (a fallback guard exists but was not benchmarked).</li>
+<li>Screen reader audit.</li>
+<li>The text of the Devvit Rules was read only through an unofficial mirror; handling of deleted Reddit accounts is not documented by the platform.</li>
+</ul>
+
+<h1>13. Roadmap</h1>
+<ul>
+<li>Weekly challenge boards.</li>
+<li>Subreddit-versus-subreddit totals.</li>
+<li>Optional comment posting for players who opt in.</li>
+<li>A moderator and user report path, if the platform provides one.</li>
+</ul>
+<h1>Appendix A. API data shapes</h1>
+<p>Defined in <code>src/shared/api.ts</code> and <code>src/shared/types.ts</code>.</p>
+<pre>Action = {k:'roll'}
+       | {k:'ghost', useCharm:boolean}
+       | {k:'treasure', accept:boolean}
+       | {k:'duel', moves:DuelMove[], reward:'charm'|'steps'}
+DuelMove = {t:number /* ms since duel began */, at?:number /* place tapped */}
+
+InitResponse = {
+  type:'init', postId:string|null, username:string|null,
+  board:DailyBoard, isToday:boolean,
+  savedActions:Action[], forfeited:boolean,
+  ghost:{name,rolls,path:number[]}|null,
+  community:{escaped,grabs,duelsPlayed,duelsWon},
+  finished:{stats:RunStats, rank:number|null, shareText:string}|null,
+  streak:{current,best,lastDate}|null,
+  leaderboard:{rank,username,rolls,duelsWon,grabs}[],   // top 10
+  totalPlayers:number, secondsToNext:number }
+
+ProgressRequest / DuelStartRequest / CompleteRequest = {date:string, actions:Action[]}
+ProgressResponse = {type:'progress', ok:true}
+DuelStartResponse = {type:'duelStart', ok:true}
+CompleteResponse = {type:'complete', scored:boolean, finished, streak,
+                    leaderboard, totalPlayers, ghost, community}
+ErrorResponse = {status:'error', message:string}
+
+DailyBoard = {date, dayNumber, seed, theme, ladders:Jump[], ghosts:Jump[],
+              treasures:number[], webs:number[], traps:Jump[], ambushes:number[],
+              dice:number[400], duelSeeds:number[16], par, minRolls}
+Jump = {from:number, to:number}
+RunStats = {rolls, duelsPlayed, duelsWon, skipped, grabs, charmsUsed}</pre>
+
+<h1>Appendix B. Constants</h1>
+<table>
+<tr><th>Constant</th><th>Value</th><th>File</th></tr>
+<tr><td><code>BOARD_SIZE</code></td><td>64</td><td>dailyGenerator.ts</td></tr>
+<tr><td><code>FIRST_DAY</code></td><td>2026-11-23</td><td>dailyGenerator.ts</td></tr>
+<tr><td>Ladders / ghosts / chests / webs / traps / ambushes</td><td>6 / 8-9 / 5 / 4 / 3 / 3</td><td>dailyGenerator.ts</td></tr>
+<tr><td>Ladder rise / ghost fall / trap fall</td><td>8-20 / 8-22 / 4</td><td>dailyGenerator.ts</td></tr>
+<tr><td>Dice count / duel seeds / max attempts</td><td>400 / 16 / 1000</td><td>dailyGenerator.ts</td></tr>
+<tr><td>Min rolls range / par range</td><td>4-14 / 11-36</td><td>dailyGenerator.ts</td></tr>
+<tr><td><code>MAX_CHARMS</code>, <code>BONUS_STEPS</code></td><td>2, 2</td><td>game.ts</td></tr>
+<tr><td><code>PENALTY_STEPS</code>, <code>AMBUSH_PENALTY_STEPS</code></td><td>2, 6</td><td>game.ts</td></tr>
+<tr><td><code>MAX_ACTIONS</code></td><td>1200</td><td>game.ts</td></tr>
+<tr><td><code>MIN_TAP_MS</code>, <code>MAX_MOVES</code></td><td>150, 24</td><td>duel.ts</td></tr>
+<tr><td>Duel limits (shoot, wheel, candles, hands, threads, skulls)</td><td>7500, 8000, 10000, 5000, 7000, 8500 ms</td><td>duel.ts</td></tr>
+<tr><td>Shoot</td><td>9 graves, 6 ghosts, 6 bullets, need 4, visible 900 ms, reaction 120 ms</td><td>duel.ts</td></tr>
+<tr><td>Wheel</td><td>3 knives, need 2, tolerance 26 degrees, reload 350 ms</td><td>duel.ts</td></tr>
+<tr><td>Candles</td><td>5 candles, length 4, lead 700 ms, step 600 ms, lit 420 ms, gap 100 ms</td><td>duel.ts</td></tr>
+<tr><td>Hands / threads / skulls</td><td>need 16, gap 70 / 9 cells, 6 knots, 2 lives, gap 90 / 3 skulls, 7 swaps</td><td>duel.ts</td></tr>
+<tr><td>Party size</td><td>2 to 5 players</td><td>party.ts</td></tr>
+<tr><td>Seat dice rotation</td><td><code>seat * 97 mod length</code></td><td>party.ts</td></tr>
+<tr><td>Leaderboard rows shown</td><td>10</td><td>routes/api.ts</td></tr>
+<tr><td>Saved run and duel marker expiry</td><td>3 days</td><td>core/store.ts</td></tr>
+<tr><td>Ghost expiry</td><td>30 days</td><td>core/store.ts</td></tr>
+<tr><td>API timeouts (client)</td><td>15 s; 4 s for duel-start</td><td>client/api.ts</td></tr>
+<tr><td>Idle ghost delay / display</td><td>25 s / 9 s</td><td>App.tsx</td></tr>
+<tr><td>Opening length</td><td>about 8.6 s</td><td>Intro.tsx</td></tr>
+</table>
+
+<h1>Appendix C. Glossary</h1>
+<table>
+<tr><th>Term</th><th>Meaning</th></tr>
+<tr><td>Devvit Web</td><td>Reddit's framework for apps that run as web views and a hosted server inside Reddit.</td></tr>
+<tr><td>Custom post</td><td>A Reddit post that shows an app instead of text.</td></tr>
+<tr><td>Splash / expanded game</td><td>The small card in the feed / the full game opened from it.</td></tr>
+<tr><td>Par</td><td>Rolls needed with the day's dice if the player never uses a charm or a duel win.</td></tr>
+<tr><td>Charm</td><td>A ghost-proof item (max 2) that blocks a ghost hand without a duel.</td></tr>
+<tr><td>Ghost grab</td><td>Losing the Grave Grip duel and being dragged down by a ghost hand.</td></tr>
+<tr><td>Ghost (flame)</td><td>The pale token that replays the tile path of the day's best run.</td></tr>
+<tr><td>Replay</td><td>Applying a list of actions to the generated board to obtain the final state.</td></tr>
+<tr><td>Marker</td><td>The Redis number recording that a duel opened and was not yet played.</td></tr>
+<tr><td>Forfeit</td><td>An empty duel action added by the server for a duel left open.</td></tr>
+<tr><td>Seat</td><td>A Friends-mode player slot with its own rotated dice and colour.</td></tr>
+<tr><td>Test Lab</td><td>Local-only developer panel for previewing scenes, duels and sounds.</td></tr>
+<tr><td>UTC</td><td>The clock used for all day boundaries (00:00 UTC is 08:00 Malaysia time).</td></tr>
+</table>
+
+<h1>Appendix D. Version history</h1>
+<table>
+<tr><th>Version</th><th>Main changes</th></tr>
+<tr><td>1</td><td>Generator, shared rule engine, server replay verification, leaderboard, streaks, resume, daily post (cron, menu, install), React UI, lazy Three.js, sound. 52 tests.</td></tr>
+<tr><td>2 to 8</td><td>run.sh, whole-number versions, documentation rebuilt against the official rules, consistency checker, slug changed to qubro-haunted-board, renamed to Qubro Haunted Board.</td></tr>
+<tr><td>9 to 12</td><td>Haunted atmosphere and synthesised soundscape; board redesign; more hazards and three guard duels; Test Lab; 3D dice throw.</td></tr>
+<tr><td>13 to 18</td><td>Three hazard duels (Grave Grip, Cut the Web, Skull Shuffle); ghost bite scene; ghost shove on ladders; documentation refresh; 64 tests.</td></tr>
+<tr><td>19</td><td>Saved runs cannot be rewound; leaving a duel counts as lost; duel-start call. 77 tests.</td></tr>
+<tr><td>20, 21</td><td>Ghost flame and community totals; Friends mode; typed names and Hall of Fame removed (Devvit rules), Player 1 to 5 with colours.</td></tr>
+<tr><td>22</td><td>Clearer retention and deletion path in PRIVACY.</td></tr>
+<tr><td>23</td><td>Friends dice fix (seatBoard); escape party. 100 tests.</td></tr>
+<tr><td>24 to 28</td><td>Idle ghost with spoken line and moan fallback; snake rune replaces a cross; Test Lab layout.</td></tr>
+<tr><td>29 to 33</td><td>The opening: four ghosts, haunted house, real board unrolled, wide-screen fit, woman's voice, Safari audio gate, every-time play, die thrown onto the board.</td></tr>
+<tr><td>34</td><td>Documentation pass.</td></tr>
+<tr><td>35</td><td>This system documentation (PDF).</td></tr>
+</table>
+<p>The full per-version list is in <code>CHANGES.md</code>.</p>
+
+<h1>Appendix E. File inventory</h1>
+<p>Line counts at the time of writing.</p><table><tr><th>File</th><th>Lines</th></tr><tr><td><code>src/client/App.tsx</code></td><td>436</td></tr><tr><td><code>src/client/Board2D.tsx</code></td><td>115</td></tr><tr><td><code>src/client/Celebration.tsx</code></td><td>149</td></tr><tr><td><code>src/client/Devour.tsx</code></td><td>28</td></tr><tr><td><code>src/client/Dice3D.tsx</code></td><td>34</td></tr><tr><td><code>src/client/DuelOverlay.tsx</code></td><td>420</td></tr><tr><td><code>src/client/HouseView.tsx</code></td><td>73</td></tr><tr><td><code>src/client/HowToSheet.tsx</code></td><td>56</td></tr><tr><td><code>src/client/IdleGhost.tsx</code></td><td>16</td></tr><tr><td><code>src/client/Intro.tsx</code></td><td>283</td></tr><tr><td><code>src/client/PartySheets.tsx</code></td><td>116</td></tr><tr><td><code>src/client/Pusher.tsx</code></td><td>77</td></tr><tr><td><code>src/client/ResultSheet.tsx</code></td><td>137</td></tr><tr><td><code>src/client/TestLab.tsx</code></td><td>218</td></tr><tr><td><code>src/client/api.ts</code></td><td>31</td></tr><tr><td><code>src/client/game.html</code></td><td>13</td></tr><tr><td><code>src/client/game.tsx</code></td><td>57</td></tr><tr><td><code>src/client/global.ts</code></td><td>1</td></tr><tr><td><code>src/client/icons.tsx</code></td><td>168</td></tr><tr><td><code>src/client/idleLines.ts</code></td><td>8</td></tr><tr><td><code>src/client/index.css</code></td><td>1694</td></tr><tr><td><code>src/client/labFlag.ts</code></td><td>2</td></tr><tr><td><code>src/client/module.d.ts</code></td><td>9</td></tr><tr><td><code>src/client/platform.ts</code></td><td>114</td></tr><tr><td><code>src/client/scene3d.ts</code></td><td>342</td></tr><tr><td><code>src/client/sound.ts</code></td><td>716</td></tr><tr><td><code>src/client/splash.html</code></td><td>13</td></tr><tr><td><code>src/client/splash.tsx</code></td><td>60</td></tr><tr><td><code>src/client/themes.ts</code></td><td>8</td></tr><tr><td><code>src/client/useCountdown.ts</code></td><td>15</td></tr><tr><td><code>src/client/useGame.ts</code></td><td>406</td></tr><tr><td><code>src/server/api.test.ts</code></td><td>513</td></tr><tr><td><code>src/server/core/post.ts</code></td><td>34</td></tr><tr><td><code>src/server/core/store.ts</code></td><td>191</td></tr><tr><td><code>src/server/core/time.ts</code></td><td>31</td></tr><tr><td><code>src/server/index.ts</code></td><td>23</td></tr><tr><td><code>src/server/routes/api.ts</code></td><td>266</td></tr><tr><td><code>src/server/routes/menu.ts</code></td><td>31</td></tr><tr><td><code>src/server/routes/scheduler.ts</code></td><td>16</td></tr><tr><td><code>src/server/routes/triggers.ts</code></td><td>26</td></tr><tr><td><code>src/shared/api.ts</code></td><td>76</td></tr><tr><td><code>src/shared/dailyGenerator.ts</code></td><td>288</td></tr><tr><td><code>src/shared/duel.ts</code></td><td>258</td></tr><tr><td><code>src/shared/game.test.ts</code></td><td>428</td></tr><tr><td><code>src/shared/game.ts</code></td><td>297</td></tr><tr><td><code>src/shared/generator.test.ts</code></td><td>90</td></tr><tr><td><code>src/shared/party.test.ts</code></td><td>106</td></tr><tr><td><code>src/shared/party.ts</code></td><td>80</td></tr><tr><td><code>src/shared/testMoves.ts</code></td><td>28</td></tr><tr><td><code>src/shared/types.ts</code></td><td>106</td></tr></table>
+</body></html>

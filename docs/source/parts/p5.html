@@ -1,0 +1,98 @@
+<h1>Appendix A. API data shapes</h1>
+<p>Defined in <code>src/shared/api.ts</code> and <code>src/shared/types.ts</code>.</p>
+<pre>Action = {k:'roll'}
+       | {k:'ghost', useCharm:boolean}
+       | {k:'treasure', accept:boolean}
+       | {k:'duel', moves:DuelMove[], reward:'charm'|'steps'}
+DuelMove = {t:number /* ms since duel began */, at?:number /* place tapped */}
+
+InitResponse = {
+  type:'init', postId:string|null, username:string|null,
+  board:DailyBoard, isToday:boolean,
+  savedActions:Action[], forfeited:boolean,
+  ghost:{name,rolls,path:number[]}|null,
+  community:{escaped,grabs,duelsPlayed,duelsWon},
+  finished:{stats:RunStats, rank:number|null, shareText:string}|null,
+  streak:{current,best,lastDate}|null,
+  leaderboard:{rank,username,rolls,duelsWon,grabs}[],   // top 10
+  totalPlayers:number, secondsToNext:number }
+
+ProgressRequest / DuelStartRequest / CompleteRequest = {date:string, actions:Action[]}
+ProgressResponse = {type:'progress', ok:true}
+DuelStartResponse = {type:'duelStart', ok:true}
+CompleteResponse = {type:'complete', scored:boolean, finished, streak,
+                    leaderboard, totalPlayers, ghost, community}
+ErrorResponse = {status:'error', message:string}
+
+DailyBoard = {date, dayNumber, seed, theme, ladders:Jump[], ghosts:Jump[],
+              treasures:number[], webs:number[], traps:Jump[], ambushes:number[],
+              dice:number[400], duelSeeds:number[16], par, minRolls}
+Jump = {from:number, to:number}
+RunStats = {rolls, duelsPlayed, duelsWon, skipped, grabs, charmsUsed}</pre>
+
+<h1>Appendix B. Constants</h1>
+<table>
+<tr><th>Constant</th><th>Value</th><th>File</th></tr>
+<tr><td><code>BOARD_SIZE</code></td><td>64</td><td>dailyGenerator.ts</td></tr>
+<tr><td><code>FIRST_DAY</code></td><td>2026-11-23</td><td>dailyGenerator.ts</td></tr>
+<tr><td>Ladders / ghosts / chests / webs / traps / ambushes</td><td>6 / 8-9 / 5 / 4 / 3 / 3</td><td>dailyGenerator.ts</td></tr>
+<tr><td>Ladder rise / ghost fall / trap fall</td><td>8-20 / 8-22 / 4</td><td>dailyGenerator.ts</td></tr>
+<tr><td>Dice count / duel seeds / max attempts</td><td>400 / 16 / 1000</td><td>dailyGenerator.ts</td></tr>
+<tr><td>Min rolls range / par range</td><td>4-14 / 11-36</td><td>dailyGenerator.ts</td></tr>
+<tr><td><code>MAX_CHARMS</code>, <code>BONUS_STEPS</code></td><td>2, 2</td><td>game.ts</td></tr>
+<tr><td><code>PENALTY_STEPS</code>, <code>AMBUSH_PENALTY_STEPS</code></td><td>2, 6</td><td>game.ts</td></tr>
+<tr><td><code>MAX_ACTIONS</code></td><td>1200</td><td>game.ts</td></tr>
+<tr><td><code>MIN_TAP_MS</code>, <code>MAX_MOVES</code></td><td>150, 24</td><td>duel.ts</td></tr>
+<tr><td>Duel limits (shoot, wheel, candles, hands, threads, skulls)</td><td>7500, 8000, 10000, 5000, 7000, 8500 ms</td><td>duel.ts</td></tr>
+<tr><td>Shoot</td><td>9 graves, 6 ghosts, 6 bullets, need 4, visible 900 ms, reaction 120 ms</td><td>duel.ts</td></tr>
+<tr><td>Wheel</td><td>3 knives, need 2, tolerance 26 degrees, reload 350 ms</td><td>duel.ts</td></tr>
+<tr><td>Candles</td><td>5 candles, length 4, lead 700 ms, step 600 ms, lit 420 ms, gap 100 ms</td><td>duel.ts</td></tr>
+<tr><td>Hands / threads / skulls</td><td>need 16, gap 70 / 9 cells, 6 knots, 2 lives, gap 90 / 3 skulls, 7 swaps</td><td>duel.ts</td></tr>
+<tr><td>Party size</td><td>2 to 5 players</td><td>party.ts</td></tr>
+<tr><td>Seat dice rotation</td><td><code>seat * 97 mod length</code></td><td>party.ts</td></tr>
+<tr><td>Leaderboard rows shown</td><td>10</td><td>routes/api.ts</td></tr>
+<tr><td>Saved run and duel marker expiry</td><td>3 days</td><td>core/store.ts</td></tr>
+<tr><td>Ghost expiry</td><td>30 days</td><td>core/store.ts</td></tr>
+<tr><td>API timeouts (client)</td><td>15 s; 4 s for duel-start</td><td>client/api.ts</td></tr>
+<tr><td>Idle ghost delay / display</td><td>25 s / 9 s</td><td>App.tsx</td></tr>
+<tr><td>Opening length</td><td>about 8.6 s</td><td>Intro.tsx</td></tr>
+</table>
+
+<h1>Appendix C. Glossary</h1>
+<table>
+<tr><th>Term</th><th>Meaning</th></tr>
+<tr><td>Devvit Web</td><td>Reddit's framework for apps that run as web views and a hosted server inside Reddit.</td></tr>
+<tr><td>Custom post</td><td>A Reddit post that shows an app instead of text.</td></tr>
+<tr><td>Splash / expanded game</td><td>The small card in the feed / the full game opened from it.</td></tr>
+<tr><td>Par</td><td>Rolls needed with the day's dice if the player never uses a charm or a duel win.</td></tr>
+<tr><td>Charm</td><td>A ghost-proof item (max 2) that blocks a ghost hand without a duel.</td></tr>
+<tr><td>Ghost grab</td><td>Losing the Grave Grip duel and being dragged down by a ghost hand.</td></tr>
+<tr><td>Ghost (flame)</td><td>The pale token that replays the tile path of the day's best run.</td></tr>
+<tr><td>Replay</td><td>Applying a list of actions to the generated board to obtain the final state.</td></tr>
+<tr><td>Marker</td><td>The Redis number recording that a duel opened and was not yet played.</td></tr>
+<tr><td>Forfeit</td><td>An empty duel action added by the server for a duel left open.</td></tr>
+<tr><td>Seat</td><td>A Friends-mode player slot with its own rotated dice and colour.</td></tr>
+<tr><td>Test Lab</td><td>Local-only developer panel for previewing scenes, duels and sounds.</td></tr>
+<tr><td>UTC</td><td>The clock used for all day boundaries (00:00 UTC is 08:00 Malaysia time).</td></tr>
+</table>
+
+<h1>Appendix D. Version history</h1>
+<table>
+<tr><th>Version</th><th>Main changes</th></tr>
+<tr><td>1</td><td>Generator, shared rule engine, server replay verification, leaderboard, streaks, resume, daily post (cron, menu, install), React UI, lazy Three.js, sound. 52 tests.</td></tr>
+<tr><td>2 to 8</td><td>run.sh, whole-number versions, documentation rebuilt against the official rules, consistency checker, slug changed to qubro-haunted-board, renamed to Qubro Haunted Board.</td></tr>
+<tr><td>9 to 12</td><td>Haunted atmosphere and synthesised soundscape; board redesign; more hazards and three guard duels; Test Lab; 3D dice throw.</td></tr>
+<tr><td>13 to 18</td><td>Three hazard duels (Grave Grip, Cut the Web, Skull Shuffle); ghost bite scene; ghost shove on ladders; documentation refresh; 64 tests.</td></tr>
+<tr><td>19</td><td>Saved runs cannot be rewound; leaving a duel counts as lost; duel-start call. 77 tests.</td></tr>
+<tr><td>20, 21</td><td>Ghost flame and community totals; Friends mode; typed names and Hall of Fame removed (Devvit rules), Player 1 to 5 with colours.</td></tr>
+<tr><td>22</td><td>Clearer retention and deletion path in PRIVACY.</td></tr>
+<tr><td>23</td><td>Friends dice fix (seatBoard); escape party. 100 tests.</td></tr>
+<tr><td>24 to 28</td><td>Idle ghost with spoken line and moan fallback; snake rune replaces a cross; Test Lab layout.</td></tr>
+<tr><td>29 to 33</td><td>The opening: four ghosts, haunted house, real board unrolled, wide-screen fit, woman's voice, Safari audio gate, every-time play, die thrown onto the board.</td></tr>
+<tr><td>34</td><td>Documentation pass.</td></tr>
+<tr><td>35</td><td>This system documentation (PDF).</td></tr>
+</table>
+<p>The full per-version list is in <code>CHANGES.md</code>.</p>
+
+<h1>Appendix E. File inventory</h1>
+<!--FILES-->

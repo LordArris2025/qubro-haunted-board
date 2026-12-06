@@ -1,0 +1,116 @@
+<div class="cover">
+  <div class="t">Qubro Haunted Board</div>
+  <div class="s">System documentation: workflow, architecture and technical reference</div>
+  <table>
+    <tr><th>Version</th><td>35.0.0 (app upload counter on Devvit: 0.0.8 at the time of writing)</td></tr>
+    <tr><th>Platform</th><td>Reddit Devvit Web 0.15.4</td></tr>
+    <tr><th>Entry</th><td>Reddit "Game of the Day" hackathon (Devpost)</td></tr>
+    <tr><th>App slug</th><td>qubro-haunted-board</td></tr>
+    <tr><th>Written</th><td>3 December 2026, from the source code of version 35.0.0</td></tr>
+    <tr><th>Language</th><td>English</td></tr>
+  </table>
+  <p style="color:var(--mute);font-size:9pt;max-width:140mm">Everything in this document was taken from the code in the repository. Where something has not been verified on real Reddit or real devices it is listed in section 12, not claimed.</p>
+</div>
+
+<h1>Contents</h1>
+<ol class="toc">
+<li>Overview: what the system is and does</li>
+<li>System context and architecture</li>
+<li>Technology stack and repository layout</li>
+<li>System workflows (daily post, player session, turn state machine, duels, Friends mode, client scenes)</li>
+<li>Domain logic: board generation, rule engine, duels, scoring, streaks</li>
+<li>Server design: routes, validation, data model, idempotency</li>
+<li>Client design: components, state, rendering, sound and voice, accessibility</li>
+<li>Integrity and security model</li>
+<li>Privacy and compliance summary</li>
+<li>Quality: tests and verification</li>
+<li>Build, configuration, deployment and operations</li>
+<li>Known limits and not yet verified</li>
+<li>Roadmap</li>
+<li>Appendices: A. API data shapes, B. Constants, C. Glossary, D. Version history, E. File inventory</li>
+</ol>
+
+<h1 class="first" style="page-break-before:always">1. Overview</h1>
+<h2>1.1 Purpose</h2>
+<p>Qubro Haunted Board is a daily game for Reddit. Every day at 00:00 UTC a new haunted board is posted. Every player gets the <b>same 8x8 board and the same dice sequence</b>. The goal is to reach tile 64 in the fewest rolls. Players choose between risk and safety (spend or keep a charm, open or skip a chest, fight or avoid a ghost hand) and survive six different timed mini-games called ghost duels. There is one ranked run per player per day, a top-10 leaderboard, a day streak and a one-line result for pasting into the comments.</p>
+<h2>1.2 Main capabilities</h2>
+<table>
+<tr><th>Area</th><th>What the system does</th></tr>
+<tr><td>Daily content</td><td>Deterministic board from the UTC date; checked for solvability and fair par; new post every day by cron; per-day leaderboard and streak.</td></tr>
+<tr><td>Core game</td><td>One shared rule engine (client and server). 6 ladders, 8-9 ghost hands, 5 chests, 4 cobwebs, 3 bone traps, 3 ambushes, 400 pre-rolled dice, 16 duel seeds per day.</td></tr>
+<tr><td>Duels</td><td>Graveyard Shoot, Wheel of Souls, Seance Candles (chests and ambushes); Grave Grip, Cut the Web, Skull Shuffle (ghost hands, cobwebs, bone traps). Judged by one function on both sides.</td></tr>
+<tr><td>Integrity</td><td>The client sends only its action list. The server replays it and ignores client scores. Saved runs cannot be rewound. Leaving a duel counts as lost.</td></tr>
+<tr><td>Community</td><td>The day's best run replays as a pale ghost flame (tile path only). Daily totals: escapes, ghost grabs, duel win rate. Friends mode for 2 to 5 players on one device.</td></tr>
+<tr><td>Atmosphere</td><td>Haunted 2D board, lazy-loaded 3D hallway, 3D dice, ghost bite and shove scenes, an opening film with a spoken welcome, idle ghost, escape party. All sound is synthesised in code; no image, audio or video files.</td></tr>
+<tr><td>Accessibility</td><td>Mute, Low-GFX, reduced-motion support, icons plus colour, large touch targets.</td></tr>
+</table>
+<h2>1.3 Design principles</h2>
+<ul>
+<li><b>Server is the authority.</b> The browser is treated as untrusted; the server rebuilds the board from the date and replays every action.</li>
+<li><b>One engine, two places.</b> <code>src/shared</code> is imported by both client and server, so rules cannot drift apart.</li>
+<li><b>Everything is keyed by date.</b> One day's data never touches another's, and old keys expire or stay harmlessly.</li>
+<li><b>Nothing external.</b> No third-party network calls, fonts, analytics or asset files. Everything is code.</li>
+<li><b>Honest limits.</b> What cannot be proved (a human really tapped) is stated, not hidden.</li>
+</ul>
+
+<h1>2. System context and architecture</h1>
+<h2>2.1 Context</h2>
+<p>The game runs entirely inside Reddit through Devvit Web. A <b>custom post</b> shows an inline splash card. Tapping its button opens the <b>expanded game</b>, a React web view. The web views call a Hono HTTP server that Devvit hosts, and that server uses Devvit Redis, the Devvit scheduler and the Reddit API. Nothing leaves the Reddit platform.</p>
+<div class="fig">
+{{FIG1}}
+<div class="cap">Figure 1. System context. Solid lines are code dependencies, dashed lines are platform services used by the server.</div></div>
+<h2>2.2 Layers and responsibilities</h2>
+<table>
+<tr><th>Layer</th><th>Responsibility</th><th>Never does</th></tr>
+<tr><td>Shared (<code>src/shared</code>)</td><td>Board generation, rules, duels, scoring, replay, Friends rules. Pure functions, no I/O.</td><td>Touch the network, Redis or the DOM.</td></tr>
+<tr><td>Server (<code>src/server</code>)</td><td>Authority: validate, replay, rank, persist, create posts.</td><td>Trust a client-sent score or result.</td></tr>
+<tr><td>Client (<code>src/client</code>)</td><td>Presentation and input; runs the same engine for instant feedback; saves progress.</td><td>Decide the official result or the leaderboard.</td></tr>
+</table>
+<h2>2.3 Two entry points</h2>
+<p><code>devvit.json</code> declares two post entrypoints: <code>default</code> (<code>splash.html</code>, height regular) and <code>game</code> (<code>game.html</code>, expanded). The splash card is deliberately tiny (no Three.js, no sound) so the feed stays fast. It calls <code>/api/init?peek=1</code> so that looking at the card never counts as "returning" to an unfinished duel.</p>
+<h2>2.4 Platform services used</h2>
+<table>
+<tr><th>Service</th><th>Where</th><th>Use</th></tr>
+<tr><td>Custom post</td><td><code>core/post.ts</code></td><td><code>reddit.submitCustomPost</code> with <code>postData {date}</code> so an old post still shows its own board.</td></tr>
+<tr><td>Redis</td><td><code>core/store.ts</code></td><td>Leaderboard sorted set, hashes, strings with expiry (section 6.5).</td></tr>
+<tr><td>Scheduler</td><td><code>devvit.json</code></td><td>Task <code>daily-post</code> cron <code>0 0 * * *</code> calls <code>/internal/scheduler/daily-post</code>.</td></tr>
+<tr><td>Menu actions</td><td><code>routes/menu.ts</code></td><td>Moderator items: create today's post (idempotent) and create an extra post (forced, for testing).</td></tr>
+<tr><td>Trigger</td><td><code>routes/triggers.ts</code></td><td><code>onAppInstall</code> creates today's post.</td></tr>
+<tr><td>Context</td><td><code>routes/api.ts</code></td><td><code>context.username</code>, <code>context.postData</code>, <code>context.postId</code>.</td></tr>
+<tr><td>Client bridge</td><td><code>client/platform.ts</code></td><td>Open expanded game, toast, login prompt, open URL, clipboard.</td></tr>
+</table>
+
+<h1>3. Technology stack and repository layout</h1>
+<h2>3.1 Stack</h2>
+<table>
+<tr><th>Concern</th><th>Choice</th><th>Version</th></tr>
+<tr><td>Platform</td><td>Devvit Web (<code>@devvit/web</code>, <code>devvit</code> CLI)</td><td>0.15.4</td></tr>
+<tr><td>Server framework</td><td>Hono with <code>@hono/node-server</code></td><td>4.13.17 / 2.1.6</td></tr>
+<tr><td>UI</td><td>React and ReactDOM</td><td>19.3.1</td></tr>
+<tr><td>3D</td><td>Three.js (hallway room only, lazy chunk)</td><td>0.187.0</td></tr>
+<tr><td>Language</td><td>TypeScript (strict, <code>exactOptionalPropertyTypes</code>)</td><td>6.0.3</td></tr>
+<tr><td>Build</td><td>Vite with <code>@devvit/start/vite</code> and <code>@vitejs/plugin-react</code></td><td>8.3.7 / 6.3.0</td></tr>
+<tr><td>Tests</td><td>Vitest</td><td>4.1.0</td></tr>
+<tr><td>Lint</td><td>ESLint 10, typescript-eslint, react-hooks 7 (strict), react-refresh</td><td>10.14.0</td></tr>
+<tr><td>Runtime</td><td>Node</td><td>22 or newer</td></tr>
+</table>
+<p>The 3D die, the opening, the escape party and the idle ghost use SVG, CSS and canvas only; Three.js is used only for the hallway room. Sound and speech use the browser's Web Audio and <code>speechSynthesis</code>.</p>
+<h2>3.2 Repository layout</h2>
+<table>
+<tr><th>Path</th><th>Contents</th></tr>
+<tr><td><code>src/shared</code></td><td><code>dailyGenerator.ts</code> (288 lines), <code>game.ts</code> (297), <code>duel.ts</code> (258), <code>party.ts</code> (80), <code>types.ts</code>, <code>api.ts</code>, <code>testMoves.ts</code> and tests.</td></tr>
+<tr><td><code>src/server</code></td><td><code>index.ts</code>; <code>routes/{api,menu,scheduler,triggers}.ts</code>; <code>core/{store,post,time}.ts</code>; <code>api.test.ts</code>.</td></tr>
+<tr><td><code>src/client</code></td><td>React app (App, useGame, Board2D, HouseView, scene3d, Dice3D, DuelOverlay, Devour, Pusher, Intro, Celebration, IdleGhost, ResultSheet, HowToSheet, PartySheets, TestLab, sound, platform, icons, themes, index.css).</td></tr>
+<tr><td><code>tools</code></td><td><code>preview-server.mjs</code>, <code>bump-version.mjs</code>, <code>verify-docs.mjs</code>, <code>fill-submission.mjs</code>, tsconfigs.</td></tr>
+<tr><td><code>docs</code>, <code>eval</code></td><td>User guide, architecture, API, judges pages, screenshots, test results.</td></tr>
+<tr><td>root</td><td><code>devvit.json</code>, <code>package.json</code>, <code>run.sh</code>, <code>PRIVACY.md</code>, <code>CHANGES.md</code>, <code>README.md</code>.</td></tr>
+</table>
+<p>About 8,700 lines of TypeScript and CSS in <code>src</code>, of which roughly 1,500 are tests.</p>
+<h2>3.3 Build output</h2>
+<table>
+<tr><th>Artifact</th><th>Size (v33 build)</th><th>Role</th></tr>
+<tr><td><code>dist/client/game.js</code></td><td>about 100 kB</td><td>Game code (React excluded)</td></tr>
+<tr><td><code>dist/client/jsx-runtime.js</code></td><td>about 229 kB</td><td>React runtime shared chunk</td></tr>
+<tr><td><code>dist/client/scene3d.js</code></td><td>about 539 kB</td><td>Three.js hallway, loaded on demand</td></tr>
+<tr><td><code>dist/server/index.cjs</code></td><td>about 1.5 MB</td><td>Server bundle</td></tr>
+</table>

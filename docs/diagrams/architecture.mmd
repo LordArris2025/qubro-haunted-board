@@ -1,0 +1,18 @@
+flowchart LR
+  subgraph Reddit["Reddit (Devvit Web)"]
+    P["Custom post in feed\n(inline splash.html)"]
+    G["Expanded game\n(game.html: React + Three.js)"]
+    S["Hono server\n(dist/server/index.cjs)"]
+    R[("Redis\nleaderboard, runs,\nstreaks, post claim")]
+    C["Scheduler cron\n0 0 * * * (UTC)"]
+    M["Mod menu item"]
+  end
+  Shared["src/shared\nrule engine + daily generator\n(same code on both sides)"]
+  P -- "tap: requestExpandedMode" --> G
+  G -- "/api/init, /api/progress,\n/api/complete" --> S
+  S --> R
+  C -- "/internal/scheduler/daily-post" --> S
+  M -- "/internal/menu/post-create" --> S
+  S -- "reddit.submitCustomPost" --> P
+  Shared -.-> G
+  Shared -.-> S

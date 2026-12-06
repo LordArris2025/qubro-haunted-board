@@ -1,0 +1,21 @@
+sequenceDiagram
+  participant Player
+  participant Client as Client (React)
+  participant Server as Server (Hono)
+  participant Redis
+  Player->>Client: roll / choose / duel tap
+  Client->>Client: applyAction(board, state, action) (shared engine)
+  Client->>Server: POST /api/progress {date, actions[]}
+  Server->>Server: replayRun(generateBoard(date), actions)
+  Server->>Redis: save actions (only if every step is legal)
+  Note over Client,Server: On reaching tile 64
+  Client->>Server: POST /api/complete {date, actions[]}
+  Server->>Server: replay from scratch, ignore any client score
+  alt illegal, unfinished, or extra actions
+    Server-->>Client: 400 rejected, nothing written
+  else first finish of the day
+    Server->>Redis: result + leaderboard score + streak
+    Server-->>Client: rank, top 10, streak, share text
+  else already finished today
+    Server-->>Client: existing result (practice run is not ranked)
+  end
