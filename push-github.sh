@@ -20,6 +20,8 @@ git branch -M main
 git remote remove origin 2>/dev/null || true
 git remote add origin "$REMOTE"
 
+# files that must never be tracked (they may have been added before .gitignore listed them)
+git rm -r -q --cached --ignore-unmatch .vscode .env .DS_Store node_modules dist >/dev/null 2>&1 || true
 git add -A
 if git diff --cached --quiet; then
   echo "Nothing new to commit."

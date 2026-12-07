@@ -1,6 +1,6 @@
 # Compliance: official rule to evidence
 
-Project: Qubro Haunted Board v48.0.0. Contest: Reddit's Game of the Day (Devpost, redditgameofday2026.devpost.com). Rules section numbers refer to the Official Rules.
+Project: Qubro Haunted Board v49.0.0. Contest: Reddit's Game of the Day (Devpost, redditgameofday2026.devpost.com). Rules section numbers refer to the Official Rules.
 
 Status words: **VERIFIED** = checked in code, tests, the local preview or the live app (with the date). **ENTRANT** = a statement only the entrant can confirm. **COMMITMENT** = something the entrant keeps in place until the Judging Period ends.
 
@@ -17,7 +17,7 @@ Status words: **VERIFIED** = checked in code, tests, the local preview or the li
 | Create a new daily game with Reddit's Developer Platform, Devvit Web, Interactive Posts | VERIFIED: Devvit Web 0.15.4, interactive custom post with inline (`splash.html`) and expanded (`game.html`) entrypoints. | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), `devvit.json` |
 | A "daily game": bite-sized, replayable, easy to learn, satisfying daily loop, integrated into Reddit | VERIFIED: new deterministic board and dice each UTC day, one new post per day (idempotency tests), runs of a few minutes, one-screen how-to, leaderboard, streaks, comment-ready result. | [README.md](README.md), [eval/RESULTS.md](eval/RESULTS.md) |
 | Functionality: installs and runs consistently, works as the video and text say | Automated tests and local preview VERIFIED. Install and run on the real platform: VERIFIED on 2026-12-04. | [docs/LIVE_APP_FOR_JUDGES.md](docs/LIVE_APP_FOR_JUDGES.md) |
-| New project, or significantly updated after 11 Nov 2026 (explain how) | ENTRANT: new project created [FILL: date]; explained in README "Competition entry". | [README.md](README.md) |
+| New project, or significantly updated after 11 Nov 2026 (explain how) | ENTRANT: new project created 11 Nov 2026; explained in README "Competition entry". | [README.md](README.md) |
 | Not a winner of a previous Reddit hackathon | ENTRANT: confirmed on the Devpost form. | Devpost |
 | Third-party SDKs or APIs: authorised use | VERIFIED: only open-source libraries under permissive licences; no external APIs or data. | [THIRD_PARTY.md](THIRD_PARTY.md) |
 | Text description of features and functionality (English) | VERIFIED: README and docs/DEVPOST_TEXT.md, all English. | [README.md](README.md), [docs/DEVPOST_TEXT.md](docs/DEVPOST_TEXT.md) |

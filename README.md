@@ -1,6 +1,6 @@
 # Qubro Haunted Board
 
-**Version 48.0.0** · A daily game for Reddit, built with Devvit Web · Entry for Reddit's "Game of the Day" hackathon (redditgameofday2026.devpost.com)
+**Version 49.0.0** · A daily game for Reddit, built with Devvit Web · Entry for Reddit's "Game of the Day" hackathon (redditgameofday2026.devpost.com)
 
 Every day (00:00 UTC) a new haunted board appears as a Reddit post. Everyone gets the **same 8×8 board and the same dice**. Climb ladders, dodge ghost hands, cobwebs and bone traps, fight your way out in six different mini-game duels, and reach tile 64 in the **fewest rolls**. One ranked run per player per day, a daily leaderboard, a day streak, and a one-line result you paste in the comments.
 
@@ -11,7 +11,7 @@ Every day (00:00 UTC) a new haunted board appears as a Reddit post. Everyone get
 | | |
 |---|---|
 | Game name | Qubro Haunted Board |
-| Version | 48.0.0 (see [CHANGES.md](CHANGES.md)) |
+| Version | 49.0.0 (see [CHANGES.md](CHANGES.md)) |
 | App listing | https://developers.reddit.com/apps/qubro-haunted-board |
 | Test subreddit (public, under 200 members) | https://www.reddit.com/r/qubro_haunted_boa_dev/ |
 | Demo post running the game | https://www.reddit.com/r/qubro_haunted_boa_dev/comments/1yc9h8o/qubro_haunted_board_12_20261204/ |
@@ -145,6 +145,8 @@ npm run check:docs     # documents agree with the code (version, slug, links, te
 npm run fill           # fills every [FILL:..] / [PENDING:..] token from submission.config.json
 npm run check:final    # same checks, and fails if any placeholder is still open
 npx devvit login && npm run deploy   # upload (needs your Reddit developer account)
+bash tools/semak.sh    # live check as a judge sees it: public repo, video, subreddit, post (read-only)
+bash tools/skor.sh     # offline simulated score for the rules and the four judging criteria
 ```
 
 ## Repository layout
@@ -156,7 +158,7 @@ src/shared/              rule engine, daily generator, duel logic, API types (cl
 src/server/              Hono app, routes, Redis store, post creation
 src/client/              React UI, Three.js scene, sounds, splash
 submission.config.json   the only file you edit to finish the documents (then: npm run fill)
-tools/                   preview server, document verifier, fill script, version bump
+tools/                   preview server, document verifier, fill script, version bump, live check (semak), simulated score (skor)
 docs/                    architecture, API, user guide, live-app guide, diagrams, images
 eval/RESULTS.md          test and verification results
 demo-video/README.md     video notes (the video itself is hosted on a public video site)

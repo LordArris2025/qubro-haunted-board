@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Game | Qubro Haunted Board, v48.0.0 |
+| Game | Qubro Haunted Board, v49.0.0 |
 | Test subreddit (public) | https://www.reddit.com/r/qubro_haunted_boa_dev/ |
 | Demo post running the game | https://www.reddit.com/r/qubro_haunted_boa_dev/comments/1yc9h8o/qubro_haunted_board_12_20261204/ |
 | App listing | https://developers.reddit.com/apps/qubro-haunted-board |

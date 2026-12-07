@@ -2,6 +2,9 @@
 
 Versions are whole numbers (v1, v2, v3...). Every change, however small, gets the next number.
 
+## 49.0.0
+- Tools: semak.sh (live check of GitHub, video, subreddit, post, Devpost), skor.sh (simulated score by the official rules and criteria), set_video_url.py; leftover placeholder fixed in COMPLIANCE.public.md; .vscode and .env kept out of git
+
 ## 48.0.0
 - Docs: Devvit upload counter note updated to 0.0.14 (same app code as v44)
 
